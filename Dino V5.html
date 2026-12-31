@@ -1,0 +1,1731 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>ไดโนโมบาย (Dino Mobile) - ระบบรับงานซ่อมมือถือ</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Font Awesome Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <!-- Google Fonts: Prompt -->
+    <link href="https://fonts.googleapis.com/css2?family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Prompt', 'sans-serif'],
+                    },
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#4f46e5',
+                            600: '#4338ca',
+                            700: '#3730a3',
+                            800: '#312e81',
+                            900: '#0f172a',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            font-family: 'Prompt', sans-serif;
+            background: radial-gradient(circle at top left, #eef2ff 0%, #f8fafc 45%, #f1f5f9 100%);
+        }
+        ::-webkit-scrollbar {
+            width: 6px;
+            height: 6px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #f1f5f9; 
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1; 
+            border-radius: 3px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8; 
+        }
+        .pattern-canvas {
+            touch-action: none;
+            cursor: crosshair;
+            user-select: none;
+        }
+        @media print {
+            body * {
+                visibility: hidden;
+            }
+            #print-area, #print-area * {
+                visibility: visible;
+            }
+            #print-area {
+                position: absolute;
+                left: 0;
+                top: 0;
+                width: 100%;
+                padding: 20px;
+                background: white;
+            }
+            .no-print {
+                display: none !important;
+            }
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased min-h-screen flex flex-col">
+
+    <!-- Top Navigation Bar -->
+    <header class="bg-slate-950/95 backdrop-blur-md text-white shadow-lg border-b border-white/10 sticky top-0 z-30 no-print">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between gap-3 py-3 min-h-[4.25rem]">
+                <div class="flex items-center gap-3 min-w-0">
+                    <div class="bg-gradient-to-br from-indigo-500 to-cyan-400 p-2.5 rounded-2xl shrink-0 shadow-md shadow-indigo-500/20">
+                        <i class="fa-solid fa-mobile-screen-button text-lg sm:text-xl text-white"></i>
+                    </div>
+                    <div class="min-w-0">
+                        <div class="flex items-center gap-2">
+                            <h1 class="font-bold text-base sm:text-lg leading-snug truncate tracking-tight">ไดโนโมบาย</h1>
+                            <span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-cyan-400/15 text-cyan-300 border border-cyan-400/30">Dino Mobile</span>
+                        </div>
+                        <p class="text-[11px] sm:text-xs text-slate-400 leading-tight truncate">ระบบรับงานซ่อมมือถือ &amp; ติดตามประกัน</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+                    <button onclick="exportData()" title="สำรองข้อมูล (Export JSON)" class="bg-white/10 hover:bg-white/15 border border-white/10 active:scale-95 text-white px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fa-solid fa-download"></i>
+                        <span class="hidden md:inline">สำรองข้อมูล</span>
+                    </button>
+                    <label title="นำเข้าข้อมูล (Import JSON)" class="cursor-pointer bg-white/10 hover:bg-white/15 border border-white/10 active:scale-95 text-white px-2.5 sm:px-3 py-2 rounded-xl text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fa-solid fa-upload"></i>
+                        <span class="hidden md:inline">นำเข้าข้อมูล</span>
+                        <input type="file" accept=".json,application/json" class="hidden" onchange="importData(event)">
+                    </label>
+                    <button onclick="openNewTicketModal()" class="bg-gradient-to-r from-indigo-500 to-blue-500 hover:from-indigo-400 hover:to-blue-400 active:scale-95 text-white px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium shadow-md shadow-indigo-500/25 transition flex items-center gap-2 whitespace-nowrap">
+                        <i class="fa-solid fa-plus"></i>
+                        <span class="hidden sm:inline">รับเครื่องซ่อมใหม่</span>
+                        <span class="sm:hidden">รับเครื่อง</span>
+                    </button>
+                </div>
+            </div>
+        </div>
+        <!-- Tab Navigation -->
+        <div class="bg-slate-900/90 border-t border-white/10">
+            <div class="max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center gap-1.5 sm:gap-2 overflow-x-auto py-2">
+                <button onclick="switchTab('dashboard')" id="tab-dashboard" class="tab-btn px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium bg-indigo-600 text-white shadow-sm whitespace-nowrap shrink-0 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-chart-pie"></i>
+                    <span>แดชบอร์ด &amp; งานซ่อม</span>
+                </button>
+                <button onclick="switchTab('warranty')" id="tab-warranty" class="tab-btn px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-white/10 whitespace-nowrap shrink-0 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>ติดตามวันประกัน</span>
+                </button>
+                <button onclick="switchTab('finance')" id="tab-finance" class="tab-btn px-3.5 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-medium text-slate-300 hover:text-white hover:bg-white/10 whitespace-nowrap shrink-0 flex items-center gap-2 transition">
+                    <i class="fa-solid fa-coins"></i>
+                    <span>สรุปต้นทุน &amp; กำไร</span>
+                </button>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 no-print">
+
+        <!-- Notification Toast -->
+        <div id="toast" class="fixed bottom-5 right-5 z-50 transform translate-y-20 opacity-0 transition-all duration-300 pointer-events-none">
+            <div class="bg-slate-800 text-white px-4 py-3 rounded-xl shadow-lg flex items-center space-x-3 text-sm">
+                <i id="toast-icon" class="fa-solid fa-circle-check text-green-400 text-lg"></i>
+                <span id="toast-msg">บันทึกข้อมูลสำเร็จ</span>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 1: DASHBOARD ==================== -->
+        <div id="view-dashboard" class="space-y-6">
+            <!-- Summary Cards -->
+            <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-4">
+                <div class="bg-white/95 backdrop-blur p-4 rounded-2xl shadow-sm border border-slate-200/80 hover:shadow-md transition">
+                    <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                        <span>งานซ่อมทั้งหมด</span>
+                        <span class="w-7 h-7 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i class="fa-solid fa-list-check"></i></span>
+                    </div>
+                    <div id="stat-total" class="text-2xl font-bold text-slate-800">0</div>
+                </div>
+                <div class="bg-white/95 backdrop-blur p-4 rounded-2xl shadow-sm border border-slate-200/80 hover:shadow-md transition">
+                    <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                        <span>กำลังซ่อม/รอซ่อม</span>
+                        <span class="w-7 h-7 rounded-lg bg-amber-50 text-amber-600 flex items-center justify-center"><i class="fa-solid fa-screwdriver-wrench"></i></span>
+                    </div>
+                    <div id="stat-active" class="text-2xl font-bold text-amber-600">0</div>
+                </div>
+                <div class="bg-white/95 backdrop-blur p-4 rounded-2xl shadow-sm border border-slate-200/80 hover:shadow-md transition">
+                    <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                        <span>เสร็จ/ส่งมอบแล้ว</span>
+                        <span class="w-7 h-7 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i class="fa-solid fa-circle-check"></i></span>
+                    </div>
+                    <div id="stat-done" class="text-2xl font-bold text-emerald-600">0</div>
+                </div>
+                <div class="bg-white/95 backdrop-blur p-4 rounded-2xl shadow-sm border border-slate-200/80 hover:shadow-md transition">
+                    <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                        <span>ยอดขายรวม</span>
+                        <span class="w-7 h-7 rounded-lg bg-blue-50 text-blue-600 flex items-center justify-center"><i class="fa-solid fa-wallet"></i></span>
+                    </div>
+                    <div id="stat-revenue" class="text-xl font-bold text-blue-700">฿0</div>
+                </div>
+                <div class="bg-white/95 backdrop-blur p-4 rounded-2xl shadow-sm border border-slate-200/80 hover:shadow-md transition">
+                    <div class="flex items-center justify-between text-slate-500 text-xs font-medium mb-1">
+                        <span>ต้นทุนอะไหล่รวม</span>
+                        <span class="w-7 h-7 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i class="fa-solid fa-box-open"></i></span>
+                    </div>
+                    <div id="stat-cost" class="text-xl font-bold text-rose-600">฿0</div>
+                </div>
+                <div class="bg-gradient-to-br from-slate-900 via-indigo-900 to-blue-900 text-white p-4 rounded-2xl shadow-md shadow-indigo-900/15">
+                    <div class="flex items-center justify-between text-indigo-200 text-xs font-medium mb-1">
+                        <span>กำไรสุทธิรวม</span>
+                        <span class="w-7 h-7 rounded-lg bg-white/10 text-emerald-300 flex items-center justify-center"><i class="fa-solid fa-chart-line"></i></span>
+                    </div>
+                    <div id="stat-profit" class="text-xl font-bold text-emerald-300">฿0</div>
+                </div>
+            </div>
+
+            <!-- Search & Filter Bar -->
+            <div class="bg-white/95 backdrop-blur p-4 rounded-2xl shadow-sm border border-slate-200/80 flex flex-col sm:flex-row gap-3 justify-between items-center">
+                <div class="relative w-full sm:w-96">
+                    <i class="fa-solid fa-magnifying-glass absolute left-3 top-1/2 -translate-y-1/2 text-slate-400"></i>
+                    <input type="text" id="search-input" oninput="renderTickets()" placeholder="ค้นหาชื่อลูกค้า, เบอร์โทร, รุ่นมือถือ, รหัสงาน..." class="w-full pl-10 pr-4 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 focus:border-blue-500 outline-none text-sm">
+                </div>
+                <div class="flex items-center space-x-2 w-full sm:w-auto overflow-x-auto">
+                    <select id="filter-status" onchange="renderTickets()" class="w-full sm:w-auto px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
+                        <option value="ALL">ทุกสถานะ</option>
+                        <option value="รอซ่อม">รอซ่อม</option>
+                        <option value="กำลังซ่อม">กำลังซ่อม</option>
+                        <option value="รออะไหล่">รออะไหล่</option>
+                        <option value="ซ่อมเสร็จ/ส่งมอบแล้ว">ซ่อมเสร็จ/ส่งมอบแล้ว</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Tickets List Table -->
+            <div class="bg-white/95 backdrop-blur rounded-2xl shadow-sm border border-slate-200/80 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase tracking-wider">
+                                <th class="py-3 px-4 font-semibold">รหัสงาน / วันที่</th>
+                                <th class="py-3 px-4 font-semibold">ลูกค้า / ติดต่อ</th>
+                                <th class="py-3 px-4 font-semibold">รุ่นเครื่อง / รายการซ่อม</th>
+                                <th class="py-3 px-4 font-semibold text-right">ราคา / กำไร</th>
+                                <th class="py-3 px-4 font-semibold text-center">สถานะ</th>
+                                <th class="py-3 px-4 font-semibold text-center">ประกัน</th>
+                                <th class="py-3 px-4 font-semibold text-center">จัดการ</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tickets-tbody" class="divide-y divide-slate-200 text-sm"></tbody>
+                    </table>
+                </div>
+                <div id="empty-state" class="hidden py-12 text-center text-slate-500">
+                    <i class="fa-solid fa-folder-open text-4xl text-slate-300 mb-3"></i>
+                    <p class="font-medium">ยังไม่มีรายการงานซ่อม</p>
+                    <p class="text-xs mt-1">กดปุ่ม "รับเครื่องซ่อมใหม่" เพื่อเริ่มต้นบันทึกงาน</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 2: WARRANTY TRACKER ==================== -->
+        <div id="view-warranty" class="hidden space-y-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-shield-halved text-brand-600"></i>
+                        ระบบติดตามวันรับประกันลูกค้า
+                    </h2>
+                    <p class="text-sm text-slate-500">แสดงรายการเครื่องที่ส่งมอบแล้วและมีระยะเวลารับประกัน</p>
+                </div>
+                <div class="flex gap-2">
+                    <select id="warranty-filter" onchange="renderWarrantyTab()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="ALL">แสดงทั้งหมด</option>
+                        <option value="ACTIVE">อยู่ในประกัน</option>
+                        <option value="EXPIRING">ใกล้หมดประกัน (&lt; 7 วัน)</option>
+                        <option value="EXPIRED">หมดประกันแล้ว</option>
+                    </select>
+                </div>
+            </div>
+            <div id="warranty-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4"></div>
+            <div id="warranty-empty" class="hidden bg-white rounded-xl border border-slate-200 py-12 text-center text-slate-500">
+                <i class="fa-solid fa-shield text-4xl text-slate-300 mb-3"></i>
+                <p>ไม่มีรายการรับประกันที่ตรงกับเงื่อนไข</p>
+            </div>
+        </div>
+
+        <!-- ==================== TAB 3: FINANCE ==================== -->
+        <div id="view-finance" class="hidden space-y-6">
+            <div class="bg-white p-5 rounded-xl shadow-sm border border-slate-200 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                <div>
+                    <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                        <i class="fa-solid fa-coins text-amber-500"></i>
+                        สรุปต้นทุนอะไหล่และกำไรสุทธิ
+                    </h2>
+                    <p class="text-sm text-slate-500">ตรวจสอบรายรับ ต้นทุน และกำไรแยกตามงานซ่อม</p>
+                </div>
+                <div class="flex items-center gap-2">
+                    <select id="finance-filter" onchange="renderFinanceTab()" class="px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="ALL">ทุกสถานะงาน</option>
+                        <option value="ซ่อมเสร็จ/ส่งมอบแล้ว">เฉพาะซ่อมเสร็จ/ส่งมอบแล้ว</option>
+                    </select>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div class="bg-white p-5 rounded-xl border border-blue-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-slate-500">รายรับรวม (ราคาซ่อม)</p>
+                        <p id="fin-total-rev" class="text-2xl font-bold text-blue-700 mt-1">฿0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-blue-50 flex items-center justify-center text-blue-600 text-xl">
+                        <i class="fa-solid fa-hand-holding-dollar"></i>
+                    </div>
+                </div>
+                <div class="bg-white p-5 rounded-xl border border-rose-200 shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-slate-500">ต้นทุนอะไหล่รวม</p>
+                        <p id="fin-total-cost" class="text-2xl font-bold text-rose-600 mt-1">฿0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-rose-50 flex items-center justify-center text-rose-600 text-xl">
+                        <i class="fa-solid fa-receipt"></i>
+                    </div>
+                </div>
+                <div class="bg-gradient-to-r from-emerald-600 to-teal-700 text-white p-5 rounded-xl shadow-sm flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-emerald-100">กำไรสุทธิรวม</p>
+                        <p id="fin-total-profit" class="text-2xl font-bold mt-1">฿0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-full bg-white/20 flex items-center justify-center text-white text-xl">
+                        <i class="fa-solid fa-sack-dollar"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
+                <div class="overflow-x-auto">
+                    <table class="w-full text-left border-collapse">
+                        <thead>
+                            <tr class="bg-slate-50 border-b border-slate-200 text-slate-600 text-xs uppercase">
+                                <th class="py-3 px-4">รหัสงาน</th>
+                                <th class="py-3 px-4">วันที่รับเครื่อง</th>
+                                <th class="py-3 px-4">ลูกค้า / รุ่นมือถือ</th>
+                                <th class="py-3 px-4">รายการซ่อม</th>
+                                <th class="py-3 px-4 text-right">รายรับ (฿)</th>
+                                <th class="py-3 px-4 text-right">ต้นทุน (฿)</th>
+                                <th class="py-3 px-4 text-right">กำไรสุทธิ (฿)</th>
+                            </tr>
+                        </thead>
+                        <tbody id="finance-tbody" class="divide-y divide-slate-200 text-sm"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- ==================== MODAL: NEW / EDIT TICKET FORM ==================== -->
+    <div id="ticket-modal" class="fixed inset-0 z-40 hidden overflow-y-auto no-print">
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeTicketModal()"></div>
+        <div class="relative min-h-screen flex items-center justify-center p-4">
+            <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-4xl max-h-[92vh] overflow-hidden flex flex-col">
+                <div class="bg-brand-900 text-white px-6 py-4 flex items-center justify-between">
+                    <h3 id="modal-title" class="text-lg font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-file-signature text-blue-300"></i>
+                        รับเครื่องซ่อมใหม่
+                    </h3>
+                    <button type="button" onclick="closeTicketModal()" class="text-blue-200 hover:text-white text-xl transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <form id="ticket-form" onsubmit="saveTicket(event)" class="p-6 overflow-y-auto space-y-6">
+                    <input type="hidden" id="ticket-id">
+
+                    <!-- Section 1: Customer Info -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                        <h4 class="text-sm font-bold text-brand-800 flex items-center gap-2">
+                            <i class="fa-solid fa-user"></i> ข้อมูลลูกค้า
+                        </h4>
+                        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อ-นามสกุล *</label>
+                                <input type="text" id="cust-name" required placeholder="เช่น คุณสมชาย ใจดี" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">เบอร์โทรศัพท์ *</label>
+                                <input type="tel" id="cust-phone" required placeholder="08x-xxx-xxxx" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">LINE ID (ถ้ามี)</label>
+                                <input type="text" id="cust-line" placeholder="ระบุไอดีไลน์" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Device Info & Security -->
+                    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-4">
+                            <h4 class="text-sm font-bold text-brand-800 flex items-center gap-2">
+                                <i class="fa-solid fa-mobile-screen"></i> ข้อมูลเครื่องและอาการเสีย
+                            </h4>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">ยี่ห้อ / รุ่นมือถือ *</label>
+                                <input type="text" id="device-model" list="phone-models-list" required placeholder="พิมพ์เพื่อค้นหา หรือระบุรุ่น เช่น iPhone 15 Pro Max" autocomplete="off" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
+                                <datalist id="phone-models-list">
+                                    <option value="iPhone 16 Pro Max"><option value="iPhone 16 Pro"><option value="iPhone 16 Plus"><option value="iPhone 16">
+                                    <option value="iPhone 15 Pro Max"><option value="iPhone 15 Pro"><option value="iPhone 15 Plus"><option value="iPhone 15">
+                                    <option value="iPhone 14 Pro Max"><option value="iPhone 14 Pro"><option value="iPhone 14 Plus"><option value="iPhone 14">
+                                    <option value="iPhone 13 Pro Max"><option value="iPhone 13 Pro"><option value="iPhone 13"><option value="iPhone 13 mini">
+                                    <option value="iPhone 12 Pro Max"><option value="iPhone 12 Pro"><option value="iPhone 12"><option value="iPhone 12 mini">
+                                    <option value="iPhone 11 Pro Max"><option value="iPhone 11 Pro"><option value="iPhone 11"><option value="iPhone XS Max">
+                                    <option value="iPhone XR"><option value="iPhone X"><option value="iPhone SE (3rd gen)"><option value="iPhone 8 Plus">
+                                    <option value="iPad Pro 13 (M4)"><option value="iPad Pro 11 (M4)"><option value="iPad Air 6 (M2)"><option value="iPad (10th gen)">
+                                    <option value="Samsung Galaxy S24 Ultra"><option value="Samsung Galaxy S24+"><option value="Samsung Galaxy S24">
+                                    <option value="Samsung Galaxy S23 Ultra"><option value="Samsung Galaxy S23+"><option value="Samsung Galaxy S23">
+                                    <option value="Samsung Galaxy S22 Ultra"><option value="Samsung Galaxy Z Fold 6"><option value="Samsung Galaxy Z Flip 6">
+                                    <option value="Samsung Galaxy A55 5G"><option value="Samsung Galaxy A54 5G"><option value="Samsung Galaxy A35 5G">
+                                    <option value="Samsung Galaxy A25 5G"><option value="Samsung Galaxy A15 5G"><option value="Samsung Galaxy A05s">
+                                    <option value="OPPO Find X8 Pro"><option value="OPPO Reno 12 Pro 5G"><option value="OPPO Reno 12 5G">
+                                    <option value="OPPO Reno 11 Pro 5G"><option value="OPPO Reno 11 5G"><option value="OPPO A79 5G"><option value="OPPO A60"><option value="OPPO A3x">
+                                    <option value="vivo X100 Pro"><option value="vivo V40 Pro 5G"><option value="vivo V40 5G"><option value="vivo V30 5G">
+                                    <option value="vivo Y100 5G"><option value="vivo Y28"><option value="vivo Y18"><option value="vivo Y03">
+                                    <option value="Xiaomi 14 Ultra"><option value="Xiaomi 14T Pro"><option value="Xiaomi 14T"><option value="Redmi Note 13 Pro+ 5G">
+                                    <option value="Redmi Note 13 Pro 5G"><option value="Redmi Note 13 5G"><option value="Redmi Note 13"><option value="Redmi 13C">
+                                    <option value="realme GT 6"><option value="realme 13 Pro+ 5G"><option value="realme 12 5G"><option value="realme C65">
+                                    <option value="Honor Magic 6 Pro"><option value="Honor 200 Pro"><option value="Huawei Pura 70 Ultra"><option value="Google Pixel 9 Pro">
+                                </datalist>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">IMEI / Serial No.</label>
+                                    <input type="text" id="device-imei" placeholder="ระบุถ้ามี" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">รหัสหน้าจอ (PIN/Pass)</label>
+                                    <input type="text" id="device-pin" placeholder="เช่น 123456" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-medium text-slate-600 mb-1">อาการเสีย / รายการซ่อม *</label>
+                                <textarea id="repair-details" required rows="3" placeholder="เช่น เปลี่ยนหน้าจอแท้, เปลี่ยนแบตเตอรี่, เครื่องตกน้ำเปิดไม่ติด" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white"></textarea>
+                            </div>
+                        </div>
+
+                        <!-- Pattern Lock Drawer -->
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 flex flex-col items-center">
+                            <div class="w-full flex items-center justify-between mb-2">
+                                <h4 class="text-sm font-bold text-brand-800 flex items-center gap-2">
+                                    <i class="fa-solid fa-draw-polygon"></i> วาดรหัสหน้าจอ (Pattern Lock)
+                                </h4>
+                                <button type="button" onclick="clearPattern()" class="text-xs text-rose-600 hover:underline font-medium">
+                                    <i class="fa-solid fa-rotate-left"></i> ล้างกระดาน
+                                </button>
+                            </div>
+                            <div class="bg-white border-2 border-slate-200 rounded-xl p-2 shadow-inner">
+                                <canvas id="pattern-canvas" width="220" height="220" class="pattern-canvas"></canvas>
+                            </div>
+                            <div class="mt-2 text-xs text-slate-500">
+                                ลำดับจุดที่ลาก: <span id="pattern-sequence-text" class="font-bold text-brand-700">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 3: Device Photos & Videos -->
+                    <div class="bg-slate-50 p-4 rounded-xl border border-slate-200">
+                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-3">
+                            <h4 class="text-sm font-bold text-brand-800 flex items-center gap-2">
+                                <i class="fa-solid fa-photo-film"></i> รูปถ่าย / วิดีโอหลักฐานรอบตัวเครื่อง
+                            </h4>
+                            <div class="flex flex-wrap gap-2">
+                                <label class="cursor-pointer bg-brand-600 hover:bg-brand-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+                                    <i class="fa-solid fa-camera"></i> ถ่ายรูป
+                                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event)">
+                                </label>
+                                <label class="cursor-pointer bg-slate-700 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+                                    <i class="fa-solid fa-images"></i> เลือกรูป
+                                    <input type="file" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event)">
+                                </label>
+                                <button type="button" onclick="openCameraRecorder()" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+                                    <i class="fa-solid fa-record-vinyl"></i> อัดวิดีโอสด
+                                </button>
+                                <label class="cursor-pointer bg-rose-500 hover:bg-rose-600 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+                                    <i class="fa-solid fa-video"></i> เลือกไฟล์วิดีโอ
+                                    <input type="file" accept="video/*" class="hidden" onchange="handleVideoUpload(event)">
+                                </label>
+                            </div>
+                        </div>
+                        <p class="text-xs text-slate-500 mb-3">* รูปภาพจะถูกย่อขนาดอัตโนมัติ ส่วนวิดีโอแนะนำให้เป็นคลิปสั้นๆ (ขนาดไม่เกิน 3 MB) เพื่อไม่ให้พื้นที่จัดเก็บเต็ม</p>
+                        <div id="photo-preview-container" class="flex flex-wrap gap-3 min-h-[60px] items-center">
+                            <span id="no-photo-hint" class="text-xs text-slate-400 italic">ยังไม่มีรูปถ่ายหรือวิดีโอ</span>
+                        </div>
+                    </div>
+
+                    <!-- Section 4: Finance & Warranty -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="bg-blue-50/60 p-4 rounded-xl border border-blue-200 space-y-3">
+                            <h4 class="text-sm font-bold text-brand-800 flex items-center gap-2">
+                                <i class="fa-solid fa-calculator"></i> การเงิน (ต้นทุน & กำไร)
+                            </h4>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">ราคาซ่อม (บาท) *</label>
+                                    <input type="number" id="price-charge" required min="0" value="0" oninput="calcProfitPreview()" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white font-bold text-blue-700">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">ต้นทุนอะไหล่ (บาท)</label>
+                                    <input type="number" id="price-cost" min="0" value="0" oninput="calcProfitPreview()" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white font-bold text-rose-600">
+                                </div>
+                            </div>
+                            <div class="pt-2 border-t border-blue-200 flex items-center justify-between">
+                                <span class="text-sm font-medium text-slate-700">กำไรสุทธิโดยประมาณ:</span>
+                                <span id="profit-preview" class="text-lg font-bold text-emerald-600">฿0</span>
+                            </div>
+                        </div>
+
+                        <div class="bg-slate-50 p-4 rounded-xl border border-slate-200 space-y-3">
+                            <h4 class="text-sm font-bold text-brand-800 flex items-center gap-2">
+                                <i class="fa-solid fa-shield-halved"></i> สถานะและการรับประกัน
+                            </h4>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">สถานะงาน</label>
+                                    <select id="ticket-status" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
+                                        <option value="รอซ่อม">รอซ่อม</option>
+                                        <option value="กำลังซ่อม">กำลังซ่อม</option>
+                                        <option value="รออะไหล่">รออะไหล่</option>
+                                        <option value="ซ่อมเสร็จ/ส่งมอบแล้ว">ซ่อมเสร็จ/ส่งมอบแล้ว</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">ระยะรับประกัน</label>
+                                    <select id="warranty-days" class="w-full px-3 py-2 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-sm bg-white">
+                                        <option value="0">ไม่รับประกัน</option>
+                                        <option value="7">7 วัน</option>
+                                        <option value="15">15 วัน</option>
+                                        <option value="30" selected>30 วัน (1 เดือน)</option>
+                                        <option value="90">90 วัน (3 เดือน)</option>
+                                        <option value="180">180 วัน (6 เดือน)</option>
+                                        <option value="365">365 วัน (1 ปี)</option>
+                                    </select>
+                                </div>
+                            </div>
+                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">วันที่รับเครื่อง (วว/ดด/ปปปป)</label>
+                                    <div class="relative">
+                                        <input type="text" id="date-received-text" placeholder="วว/ดด/ปปปป" maxlength="10" oninput="syncTextToDate('date-received')" class="w-full pl-3 pr-9 py-1.5 h-9 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-xs sm:text-sm bg-white text-slate-700">
+                                        <input type="date" id="date-received" onchange="syncDateToText('date-received')" class="absolute right-0 top-0 h-9 w-9 opacity-0 cursor-pointer" title="เลือกจากปฏิทิน">
+                                        <i class="fa-regular fa-calendar absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xs"></i>
+                                    </div>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1 truncate">วันที่ส่งมอบ (วว/ดด/ปปปป)</label>
+                                    <div class="relative">
+                                        <input type="text" id="date-delivered-text" placeholder="วว/ดด/ปปปป" maxlength="10" oninput="syncTextToDate('date-delivered')" class="w-full pl-3 pr-9 py-1.5 h-9 rounded-lg border border-slate-300 focus:ring-2 focus:ring-blue-500 outline-none text-xs sm:text-sm bg-white text-slate-700">
+                                        <input type="date" id="date-delivered" onchange="syncDateToText('date-delivered')" class="absolute right-0 top-0 h-9 w-9 opacity-0 cursor-pointer" title="เลือกจากปฏิทิน">
+                                        <i class="fa-regular fa-calendar absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 pointer-events-none text-xs"></i>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-end gap-3 pt-4 border-t border-slate-200">
+                        <button type="button" onclick="closeTicketModal()" class="px-5 py-2.5 rounded-xl border border-slate-300 text-slate-700 font-medium text-sm hover:bg-slate-100 transition">
+                            ยกเลิก
+                        </button>
+                        <button type="submit" class="px-6 py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-medium text-sm shadow transition flex items-center gap-2">
+                            <i class="fa-solid fa-floppy-disk"></i> บันทึกงานซ่อม
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: VIEW TICKET DETAILS ==================== -->
+    <div id="detail-modal" class="fixed inset-0 z-40 hidden overflow-y-auto no-print">
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeDetailModal()"></div>
+        <div class="relative min-h-screen flex items-center justify-center p-4">
+            <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+                <div class="bg-slate-800 text-white px-6 py-4 flex items-center justify-between">
+                    <h3 class="text-lg font-bold flex items-center gap-2">
+                        <i class="fa-solid fa-circle-info text-blue-400"></i>
+                        รายละเอียดงานซ่อม <span id="det-id" class="text-blue-300"></span>
+                    </h3>
+                    <button onclick="closeDetailModal()" class="text-slate-300 hover:text-white text-xl">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div id="detail-content" class="p-6 overflow-y-auto space-y-5 text-sm"></div>
+                <div class="bg-slate-50 px-6 py-4 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <button id="btn-print-ticket" class="bg-slate-800 hover:bg-slate-700 text-white px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 transition">
+                        <i class="fa-solid fa-print"></i> พิมพ์ใบรับซ่อม
+                    </button>
+                    <button onclick="closeDetailModal()" class="bg-white border border-slate-300 hover:bg-slate-100 text-slate-700 px-4 py-2 rounded-lg text-sm font-medium transition">
+                        ปิดหน้าต่าง
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== IMAGE / VIDEO LIGHTBOX ==================== -->
+    <div id="lightbox" class="fixed inset-0 z-50 hidden bg-black/90 flex items-center justify-center p-4 no-print" onclick="closeLightbox(event)">
+        <img id="lightbox-img" src="" class="max-w-full max-h-[90vh] rounded-lg shadow-2xl object-contain">
+        <video id="lightbox-video" src="" controls autoplay playsinline class="hidden max-w-full max-h-[90vh] rounded-lg shadow-2xl bg-black"></video>
+    </div>
+
+    <!-- ==================== MODAL: LIVE VIDEO RECORDER ==================== -->
+    <div id="camera-recorder-modal" class="fixed inset-0 z-50 hidden bg-slate-950/95 flex items-center justify-center p-4 no-print">
+        <div class="bg-slate-900 border border-slate-700 rounded-2xl shadow-2xl w-full max-w-lg overflow-hidden flex flex-col">
+            <div class="px-5 py-3.5 bg-slate-800 text-white flex items-center justify-between">
+                <div class="flex items-center gap-2 text-sm font-bold">
+                    <span id="rec-dot" class="w-2.5 h-2.5 rounded-full bg-slate-400"></span>
+                    <span>อัดวิดีโอหลักฐานรอบตัวเครื่อง</span>
+                    <span id="rec-timer" class="text-rose-400 font-mono ml-1">00:00</span>
+                </div>
+                <button type="button" onclick="closeCameraRecorder()" class="text-slate-300 hover:text-white text-lg">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="relative bg-black aspect-video flex items-center justify-center">
+                <video id="camera-preview" autoplay playsinline muted class="w-full h-full object-cover"></video>
+            </div>
+            <div class="p-4 bg-slate-900 flex flex-wrap items-center justify-center gap-3">
+                <button type="button" id="btn-start-rec" onclick="startVideoRecording()" class="bg-rose-600 hover:bg-rose-500 text-white px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition">
+                    <i class="fa-solid fa-circle"></i> เริ่มอัดวิดีโอ
+                </button>
+                <button type="button" id="btn-stop-rec" onclick="stopVideoRecording()" class="hidden bg-amber-500 hover:bg-amber-400 text-slate-950 px-5 py-2.5 rounded-xl text-sm font-bold flex items-center gap-2 transition">
+                    <i class="fa-solid fa-stop"></i> หยุดและแนบคลิป
+                </button>
+                <button type="button" onclick="closeCameraRecorder()" class="bg-slate-700 hover:bg-slate-600 text-white px-4 py-2.5 rounded-xl text-sm font-medium transition">
+                    ยกเลิก
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: CONFIRM DELETE ==================== -->
+    <div id="confirm-delete-modal" class="fixed inset-0 z-50 hidden flex items-center justify-center p-4 no-print">
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeConfirmDelete()"></div>
+        <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-sm p-6 text-center space-y-4">
+            <div class="w-12 h-12 rounded-full bg-rose-100 text-rose-600 flex items-center justify-center mx-auto text-xl">
+                <i class="fa-solid fa-trash-can"></i>
+            </div>
+            <div>
+                <h3 class="text-lg font-bold text-slate-800">ยืนยันการลบงานซ่อม</h3>
+                <p class="text-sm text-slate-500 mt-1">คุณต้องการลบงานซ่อม <span id="delete-target-id" class="font-bold text-slate-800"></span> ใช่หรือไม่? ข้อมูลจะไม่สามารถกู้คืนได้</p>
+            </div>
+            <div class="flex items-center justify-center gap-3 pt-2">
+                <button type="button" onclick="closeConfirmDelete()" class="flex-1 px-4 py-2 rounded-xl border border-slate-300 text-slate-700 font-medium text-sm hover:bg-slate-100 transition">
+                    ยกเลิก
+                </button>
+                <button type="button" id="btn-confirm-delete" class="flex-1 px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-700 text-white font-medium text-sm shadow transition">
+                    ลบรายการ
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== PRINT VIEW TEMPLATE ==================== -->
+    <div id="print-area" class="hidden bg-white text-black p-6 max-w-2xl mx-auto"></div>
+
+    <script>
+        // ==================== STATE & STORAGE ====================
+        const STORAGE_KEY = 'mobile_repair_tickets_v1';
+        let tickets = [];
+        let currentPhotos = [];
+        let currentVideos = [];
+
+        // Pattern Lock State
+        let patternCanvas, patternCtx;
+        let patternNodes = [];
+        let selectedNodes = [];
+        let isDrawingPattern = false;
+        let currentMousePos = { x: 0, y: 0 };
+
+        window.addEventListener('DOMContentLoaded', () => {
+            loadTickets();
+            initPatternCanvas();
+            renderAll();
+        });
+
+        function showToast(msg, type = 'success') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toast-icon');
+            document.getElementById('toast-msg').textContent = msg;
+            if (type === 'error') {
+                icon.className = 'fa-solid fa-circle-exclamation text-rose-400 text-lg';
+            } else {
+                icon.className = 'fa-solid fa-circle-check text-green-400 text-lg';
+            }
+            toast.classList.remove('translate-y-20', 'opacity-0');
+            setTimeout(() => {
+                toast.classList.add('translate-y-20', 'opacity-0');
+            }, 3000);
+        }
+
+        function loadTickets() {
+            const raw = localStorage.getItem(STORAGE_KEY);
+            if (raw) {
+                try {
+                    tickets = JSON.parse(raw);
+                } catch (e) {
+                    tickets = [];
+                }
+            }
+            if (!Array.isArray(tickets) || tickets.length === 0) {
+                const today = new Date().toISOString().split('T')[0];
+                tickets = [
+                    {
+                        id: 'REP-2612-001',
+                        custName: 'คุณกิตติศักดิ์ มั่นคง',
+                        custPhone: '089-123-4567',
+                        custLine: 'kittisak.m',
+                        model: 'iPhone 13 Pro',
+                        imei: '358912345678901',
+                        pin: '2580',
+                        pattern: [1, 4, 7, 8, 9],
+                        patternImg: '',
+                        repairDetails: 'เปลี่ยนหน้าจอแท้ (จอแตกทัชไม่ติด)',
+                        photos: [],
+                        videos: [],
+                        charge: 4500,
+                        cost: 2800,
+                        status: 'ซ่อมเสร็จ/ส่งมอบแล้ว',
+                        warrantyDays: 90,
+                        dateReceived: today,
+                        dateDelivered: today
+                    },
+                    {
+                        id: 'REP-2612-002',
+                        custName: 'คุณพิมพ์ชนก รักษ์ดี',
+                        custPhone: '081-987-6543',
+                        custLine: '',
+                        model: 'Samsung Galaxy S22',
+                        imei: '',
+                        pin: '',
+                        pattern: [],
+                        patternImg: '',
+                        repairDetails: 'เปลี่ยนแบตเตอรี่ (แบตเสื่อมชาร์จไม่เข้า)',
+                        photos: [],
+                        videos: [],
+                        charge: 1800,
+                        cost: 850,
+                        status: 'กำลังซ่อม',
+                        warrantyDays: 30,
+                        dateReceived: today,
+                        dateDelivered: ''
+                    }
+                ];
+                saveToStorage();
+            }
+        }
+
+        function saveToStorage() {
+            try {
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
+            } catch (e) {
+                showToast('พื้นที่จัดเก็บเต็ม! กรุณาลบรูปภาพ/วิดีโอ หรือข้อมูลเก่าบางส่วน', 'error');
+            }
+        }
+
+        // ==================== EXPORT & IMPORT BACKUP ====================
+        async function exportData() {
+            try {
+                const now = new Date();
+                const yyyy = now.getFullYear() + 543;
+                const mm = String(now.getMonth() + 1).padStart(2, '0');
+                const dd = String(now.getDate()).padStart(2, '0');
+                const hh = String(now.getHours()).padStart(2, '0');
+                const min = String(now.getMinutes()).padStart(2, '0');
+                const ss = String(now.getSeconds()).padStart(2, '0');
+                const filename = `repair_backup_${dd}-${mm}-${yyyy}_${hh}-${min}-${ss}.json`;
+
+                const jsonStr = JSON.stringify(tickets, null, 2);
+                const blob = new Blob([jsonStr], { type: 'application/json' });
+                const file = new File([blob], filename, { type: 'application/json' });
+
+                if (navigator.canShare && navigator.canShare({ files: [file] })) {
+                    try {
+                        await navigator.share({
+                            title: 'สำรองข้อมูลงานซ่อมมือถือ',
+                            files: [file]
+                        });
+                        showToast(`แชร์/สำรองไฟล์ ${filename} สำเร็จ`);
+                        return;
+                    } catch (err) {
+                        if (err.name === 'AbortError') return;
+                    }
+                }
+
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                showToast(`ดาวน์โหลดไฟล์ ${filename} สำเร็จ`);
+            } catch (e) {
+                showToast('เกิดข้อผิดพลาดในการสำรองข้อมูล', 'error');
+            }
+        }
+
+        function importData(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const imported = JSON.parse(e.target.result);
+                    if (!Array.isArray(imported)) {
+                        showToast('รูปแบบไฟล์สำรองข้อมูลไม่ถูกต้อง', 'error');
+                        return;
+                    }
+                    let addedCount = 0;
+                    let updatedCount = 0;
+                    imported.forEach(item => {
+                        if (!item || !item.id) return;
+                        const idx = tickets.findIndex(t => t.id === item.id);
+                        if (idx !== -1) {
+                            tickets[idx] = item;
+                            updatedCount++;
+                        } else {
+                            tickets.push(item);
+                            addedCount++;
+                        }
+                    });
+                    saveToStorage();
+                    renderAll();
+                    showToast(`นำเข้าข้อมูลสำเร็จ (เพิ่มใหม่ ${addedCount}, อัปเดต ${updatedCount})`);
+                } catch (err) {
+                    showToast('ไม่สามารถอ่านไฟล์ JSON ได้', 'error');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // ==================== TABS & RENDERING ====================
+        function switchTab(tabName) {
+            ['dashboard', 'warranty', 'finance'].forEach(t => {
+                document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tabName);
+                const btn = document.getElementById(`tab-${t}`);
+                if (t === tabName) {
+                    btn.classList.add('bg-indigo-600', 'text-white', 'shadow-sm');
+                    btn.classList.remove('text-slate-300', 'hover:bg-white/10');
+                } else {
+                    btn.classList.remove('bg-indigo-600', 'text-white', 'shadow-sm');
+                    btn.classList.add('text-slate-300', 'hover:bg-white/10');
+                }
+            });
+            if (tabName === 'warranty') renderWarrantyTab();
+            if (tabName === 'finance') renderFinanceTab();
+        }
+
+        function renderAll() {
+            renderStats();
+            renderTickets();
+            renderWarrantyTab();
+            renderFinanceTab();
+        }
+
+        function renderStats() {
+            const total = tickets.length;
+            const active = tickets.filter(t => t.status !== 'ซ่อมเสร็จ/ส่งมอบแล้ว').length;
+            const done = tickets.filter(t => t.status === 'ซ่อมเสร็จ/ส่งมอบแล้ว').length;
+            const revenue = tickets.reduce((s, t) => s + (Number(t.charge) || 0), 0);
+            const cost = tickets.reduce((s, t) => s + (Number(t.cost) || 0), 0);
+            const profit = revenue - cost;
+
+            document.getElementById('stat-total').textContent = total;
+            document.getElementById('stat-active').textContent = active;
+            document.getElementById('stat-done').textContent = done;
+            document.getElementById('stat-revenue').textContent = `฿${revenue.toLocaleString()}`;
+            document.getElementById('stat-cost').textContent = `฿${cost.toLocaleString()}`;
+            document.getElementById('stat-profit').textContent = `฿${profit.toLocaleString()}`;
+        }
+
+        function getStatusBadge(status) {
+            switch (status) {
+                case 'ซ่อมเสร็จ/ส่งมอบแล้ว': return 'bg-emerald-50 text-emerald-700 border-emerald-200';
+                case 'กำลังซ่อม': return 'bg-amber-50 text-amber-700 border-amber-200';
+                case 'รออะไหล่': return 'bg-purple-50 text-purple-700 border-purple-200';
+                default: return 'bg-blue-50 text-blue-700 border-blue-200';
+            }
+        }
+
+        function getWarrantyInfo(t) {
+            if (!t.warrantyDays || t.warrantyDays <= 0) {
+                return { status: 'NONE', label: 'ไม่รับประกัน', badge: 'bg-slate-100 text-slate-500', remain: 0, endDate: null };
+            }
+            if (!t.dateDelivered) {
+                return { status: 'PENDING', label: `รอส่งมอบ (${t.warrantyDays} วัน)`, badge: 'bg-slate-100 text-slate-600', remain: t.warrantyDays, endDate: null };
+            }
+            const start = new Date(t.dateDelivered);
+            const end = new Date(start);
+            end.setDate(end.getDate() + Number(t.warrantyDays));
+            const today = new Date();
+            today.setHours(0, 0, 0, 0);
+            end.setHours(0, 0, 0, 0);
+            const diffDays = Math.ceil((end - today) / (1000 * 60 * 60 * 24));
+
+            if (diffDays < 0) {
+                return { status: 'EXPIRED', label: 'หมดประกัน', badge: 'bg-rose-50 text-rose-600', remain: diffDays, endDate: end };
+            } else if (diffDays <= 7) {
+                return { status: 'EXPIRING', label: `เหลือ ${diffDays} วัน`, badge: 'bg-amber-50 text-amber-700', remain: diffDays, endDate: end };
+            } else {
+                return { status: 'ACTIVE', label: `เหลือ ${diffDays} วัน`, badge: 'bg-emerald-50 text-emerald-700', remain: diffDays, endDate: end };
+            }
+        }
+
+        function renderTickets() {
+            const q = document.getElementById('search-input').value.toLowerCase().trim();
+            const statusFilter = document.getElementById('filter-status').value;
+            const tbody = document.getElementById('tickets-tbody');
+            const emptyState = document.getElementById('empty-state');
+
+            const filtered = tickets.filter(t => {
+                const matchStatus = statusFilter === 'ALL' || t.status === statusFilter;
+                const matchQ = !q ||
+                    (t.id && t.id.toLowerCase().includes(q)) ||
+                    (t.custName && t.custName.toLowerCase().includes(q)) ||
+                    (t.custPhone && t.custPhone.toLowerCase().includes(q)) ||
+                    (t.model && t.model.toLowerCase().includes(q)) ||
+                    (t.repairDetails && t.repairDetails.toLowerCase().includes(q));
+                return matchStatus && matchQ;
+            });
+
+            if (filtered.length === 0) {
+                tbody.innerHTML = '';
+                emptyState.classList.remove('hidden');
+                return;
+            }
+            emptyState.classList.add('hidden');
+
+            tbody.innerHTML = filtered.map(t => {
+                const profit = (Number(t.charge) || 0) - (Number(t.cost) || 0);
+                const wInfo = getWarrantyInfo(t);
+                return `
+                    <tr class="hover:bg-slate-50 transition">
+                        <td class="py-3 px-4">
+                            <div class="font-bold text-brand-700">${t.id}</div>
+                            <div class="text-xs text-slate-500">${formatDateTH(t.dateReceived)}</div>
+                        </td>
+                        <td class="py-3 px-4">
+                            <div class="font-medium text-slate-800">${t.custName}</div>
+                            <div class="text-xs text-slate-500"><i class="fa-solid fa-phone text-[10px] mr-1"></i>${t.custPhone}</div>
+                        </td>
+                        <td class="py-3 px-4 max-w-xs">
+                            <div class="font-medium text-slate-800">${t.model}</div>
+                            <div class="text-xs text-slate-500 truncate">${t.repairDetails}</div>
+                        </td>
+                        <td class="py-3 px-4 text-right whitespace-nowrap">
+                            <div class="font-bold text-blue-700">฿${Number(t.charge).toLocaleString()}</div>
+                            <div class="text-xs ${profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">กำไร ฿${profit.toLocaleString()}</div>
+                        </td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <span class="text-xs font-medium px-2.5 py-1 rounded-full border ${getStatusBadge(t.status)}">${t.status}</span>
+                        </td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <span class="text-xs font-medium px-2 py-0.5 rounded-full ${wInfo.badge}">${wInfo.label}</span>
+                        </td>
+                        <td class="py-3 px-4 text-center whitespace-nowrap">
+                            <div class="inline-flex items-center gap-1">
+                                <button onclick="viewTicketDetail('${t.id}')" title="ดูรายละเอียด" class="p-2 text-slate-600 hover:text-brand-600 hover:bg-blue-50 rounded-lg transition">
+                                    <i class="fa-solid fa-eye"></i>
+                                </button>
+                                <button onclick="editTicket('${t.id}')" title="แก้ไข" class="p-2 text-slate-600 hover:text-amber-600 hover:bg-amber-50 rounded-lg transition">
+                                    <i class="fa-solid fa-pen-to-square"></i>
+                                </button>
+                                <button onclick="deleteTicket('${t.id}')" title="ลบ" class="p-2 text-slate-600 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition">
+                                    <i class="fa-solid fa-trash-can"></i>
+                                </button>
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        function renderWarrantyTab() {
+            const filter = document.getElementById('warranty-filter').value;
+            const grid = document.getElementById('warranty-grid');
+            const empty = document.getElementById('warranty-empty');
+
+            const list = tickets
+                .map(t => ({ ticket: t, w: getWarrantyInfo(t) }))
+                .filter(item => {
+                    if (item.ticket.warrantyDays <= 0 || !item.ticket.dateDelivered) return false;
+                    if (filter === 'ALL') return true;
+                    return item.w.status === filter;
+                });
+
+            if (list.length === 0) {
+                grid.innerHTML = '';
+                empty.classList.remove('hidden');
+                return;
+            }
+            empty.classList.add('hidden');
+
+            grid.innerHTML = list.map(({ ticket: t, w }) => `
+                <div class="bg-white rounded-xl border border-slate-200 p-4 shadow-sm space-y-3">
+                    <div class="flex justify-between items-start">
+                        <div>
+                            <div class="text-xs font-bold text-brand-700">${t.id}</div>
+                            <div class="font-bold text-slate-800">${t.custName}</div>
+                            <div class="text-xs text-slate-500">${t.model}</div>
+                        </div>
+                        <span class="text-xs font-medium px-2.5 py-1 rounded-full ${w.badge}">${w.label}</span>
+                    </div>
+                    <div class="text-xs text-slate-600 bg-slate-50 p-2.5 rounded-lg space-y-1">
+                        <div>ส่งมอบ: <span class="font-medium">${formatDateTH(t.dateDelivered)}</span></div>
+                        <div>หมดประกัน: <span class="font-medium">${w.endDate ? formatDateTH(w.endDate.toISOString().split('T')[0]) : '-'}</span></div>
+                        <div>รายการ: <span class="font-medium">${t.repairDetails}</span></div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderFinanceTab() {
+            const filter = document.getElementById('finance-filter').value;
+            const list = tickets.filter(t => filter === 'ALL' || t.status === filter);
+            const rev = list.reduce((s, t) => s + (Number(t.charge) || 0), 0);
+            const cost = list.reduce((s, t) => s + (Number(t.cost) || 0), 0);
+            const profit = rev - cost;
+
+            document.getElementById('fin-total-rev').textContent = `฿${rev.toLocaleString()}`;
+            document.getElementById('fin-total-cost').textContent = `฿${cost.toLocaleString()}`;
+            document.getElementById('fin-total-profit').textContent = `฿${profit.toLocaleString()}`;
+
+            const tbody = document.getElementById('finance-tbody');
+            tbody.innerHTML = list.map(t => {
+                const p = (Number(t.charge) || 0) - (Number(t.cost) || 0);
+                return `
+                    <tr class="hover:bg-slate-50">
+                        <td class="py-3 px-4 font-bold text-brand-700">${t.id}</td>
+                        <td class="py-3 px-4 text-slate-600">${formatDateTH(t.dateReceived)}</td>
+                        <td class="py-3 px-4">
+                            <div class="font-medium">${t.custName}</div>
+                            <div class="text-xs text-slate-500">${t.model}</div>
+                        </td>
+                        <td class="py-3 px-4 text-slate-600 max-w-xs truncate">${t.repairDetails}</td>
+                        <td class="py-3 px-4 text-right font-medium text-blue-700">฿${Number(t.charge).toLocaleString()}</td>
+                        <td class="py-3 px-4 text-right font-medium text-rose-600">฿${Number(t.cost).toLocaleString()}</td>
+                        <td class="py-3 px-4 text-right font-bold ${p >= 0 ? 'text-emerald-600' : 'text-rose-600'}">฿${p.toLocaleString()}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // ==================== PATTERN LOCK ====================
+        function initPatternCanvas() {
+            patternCanvas = document.getElementById('pattern-canvas');
+            if (!patternCanvas) return;
+            patternCtx = patternCanvas.getContext('2d');
+            patternNodes = [];
+            const offset = 40;
+            const step = 70;
+            let idx = 1;
+            for (let r = 0; r < 3; r++) {
+                for (let c = 0; c < 3; c++) {
+                    patternNodes.push({ id: idx++, x: offset + c * step, y: offset + r * step });
+                }
+            }
+            patternCanvas.addEventListener('mousedown', startPatternDraw);
+            patternCanvas.addEventListener('mousemove', movePatternDraw);
+            window.addEventListener('mouseup', endPatternDraw);
+            patternCanvas.addEventListener('touchstart', startPatternDraw, { passive: false });
+            patternCanvas.addEventListener('touchmove', movePatternDraw, { passive: false });
+            window.addEventListener('touchend', endPatternDraw);
+            drawPattern();
+        }
+
+        function getCanvasPos(e) {
+            const rect = patternCanvas.getBoundingClientRect();
+            const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+            const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+            return {
+                x: (clientX - rect.left) * (patternCanvas.width / rect.width),
+                y: (clientY - rect.top) * (patternCanvas.height / rect.height)
+            };
+        }
+
+        function startPatternDraw(e) {
+            e.preventDefault();
+            isDrawingPattern = true;
+            selectedNodes = [];
+            const pos = getCanvasPos(e);
+            currentMousePos = pos;
+            checkNodeHit(pos);
+            drawPattern();
+            updatePatternSequenceText();
+        }
+
+        function movePatternDraw(e) {
+            if (!isDrawingPattern) return;
+            e.preventDefault();
+            const pos = getCanvasPos(e);
+            currentMousePos = pos;
+            checkNodeHit(pos);
+            drawPattern();
+            updatePatternSequenceText();
+        }
+
+        function endPatternDraw() {
+            if (!isDrawingPattern) return;
+            isDrawingPattern = false;
+            drawPattern();
+        }
+
+        function checkNodeHit(pos) {
+            for (const node of patternNodes) {
+                const dist = Math.hypot(pos.x - node.x, pos.y - node.y);
+                if (dist < 22 && !selectedNodes.includes(node.id)) {
+                    selectedNodes.push(node.id);
+                }
+            }
+        }
+
+        function drawPattern() {
+            if (!patternCtx) return;
+            patternCtx.clearRect(0, 0, patternCanvas.width, patternCanvas.height);
+
+            if (selectedNodes.length > 0) {
+                patternCtx.beginPath();
+                patternCtx.strokeStyle = '#2563eb';
+                patternCtx.lineWidth = 4;
+                patternCtx.lineCap = 'round';
+                patternCtx.lineJoin = 'round';
+                selectedNodes.forEach((id, i) => {
+                    const n = patternNodes.find(item => item.id === id);
+                    if (i === 0) patternCtx.moveTo(n.x, n.y);
+                    else patternCtx.lineTo(n.x, n.y);
+                });
+                if (isDrawingPattern) {
+                    patternCtx.lineTo(currentMousePos.x, currentMousePos.y);
+                }
+                patternCtx.stroke();
+            }
+
+            patternNodes.forEach(node => {
+                const isSelected = selectedNodes.includes(node.id);
+                const isStart = selectedNodes[0] === node.id;
+                patternCtx.beginPath();
+                patternCtx.arc(node.x, node.y, isSelected ? 11 : 7, 0, Math.PI * 2);
+                patternCtx.fillStyle = isStart ? '#10b981' : (isSelected ? '#2563eb' : '#94a3b8');
+                patternCtx.fill();
+            });
+        }
+
+        function clearPattern() {
+            selectedNodes = [];
+            drawPattern();
+            updatePatternSequenceText();
+        }
+
+        function updatePatternSequenceText() {
+            document.getElementById('pattern-sequence-text').textContent = selectedNodes.length ? selectedNodes.join(' → ') : '-';
+        }
+
+        function generatePatternImage(pattern) {
+            if (!pattern || !pattern.length) return '';
+            const c = document.createElement('canvas');
+            c.width = 220;
+            c.height = 220;
+            const ctx = c.getContext('2d');
+            const nodes = [];
+            let idx = 1;
+            for (let r = 0; r < 3; r++) {
+                for (let col = 0; col < 3; col++) {
+                    nodes.push({ id: idx++, x: 40 + col * 70, y: 40 + r * 70 });
+                }
+            }
+            ctx.beginPath();
+            ctx.strokeStyle = '#2563eb';
+            ctx.lineWidth = 5;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            pattern.forEach((id, i) => {
+                const n = nodes.find(item => item.id === id);
+                if (!n) return;
+                if (i === 0) ctx.moveTo(n.x, n.y);
+                else ctx.lineTo(n.x, n.y);
+            });
+            ctx.stroke();
+
+            nodes.forEach(n => {
+                const isSelected = pattern.includes(n.id);
+                const isStart = pattern[0] === n.id;
+                ctx.beginPath();
+                ctx.arc(n.x, n.y, isSelected ? 11 : 7, 0, Math.PI * 2);
+                ctx.fillStyle = isStart ? '#10b981' : (isSelected ? '#2563eb' : '#cbd5e1');
+                ctx.fill();
+            });
+            return c.toDataURL('image/png');
+        }
+
+        // ==================== IMAGE & VIDEO UPLOAD ====================
+        function handleImageUpload(event) {
+            const files = Array.from(event.target.files);
+            files.forEach(file => {
+                const reader = new FileReader();
+                reader.onload = e => {
+                    const img = new Image();
+                    img.onload = () => {
+                        const canvas = document.createElement('canvas');
+                        const maxDim = 800;
+                        let w = img.width;
+                        let h = img.height;
+                        if (w > maxDim || h > maxDim) {
+                            if (w > h) { h = Math.round(h * maxDim / w); w = maxDim; }
+                            else { w = Math.round(w * maxDim / h); h = maxDim; }
+                        }
+                        canvas.width = w;
+                        canvas.height = h;
+                        canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                        currentPhotos.push(canvas.toDataURL('image/jpeg', 0.7));
+                        renderPhotoPreviews();
+                    };
+                    img.src = e.target.result;
+                };
+                reader.readAsDataURL(file);
+            });
+            event.target.value = '';
+        }
+
+        function handleVideoUpload(event) {
+            const files = Array.from(event.target.files);
+            files.forEach(file => {
+                if (file.size > 3 * 1024 * 1024) {
+                    showToast('ไฟล์วิดีโอใหญ่เกินไป (จำกัดไม่เกิน 3 MB)', 'error');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = e => {
+                    currentVideos.push(e.target.result);
+                    renderPhotoPreviews();
+                    showToast('แนบวิดีโอหลักฐานเรียบร้อย');
+                };
+                reader.readAsDataURL(file);
+            });
+            event.target.value = '';
+        }
+
+        function renderPhotoPreviews() {
+            const container = document.getElementById('photo-preview-container');
+            if (currentPhotos.length === 0 && currentVideos.length === 0) {
+                container.innerHTML = '<span id="no-photo-hint" class="text-xs text-slate-400 italic">ยังไม่มีรูปถ่ายหรือวิดีโอ</span>';
+                return;
+            }
+            const photoHtml = currentPhotos.map((src, i) => `
+                <div class="relative group">
+                    <img src="${src}" onclick="openLightbox('${src}', 'image')" class="w-20 h-20 object-cover rounded-lg border border-slate-300 shadow-sm cursor-pointer">
+                    <button type="button" onclick="removePhoto(${i})" class="absolute -top-2 -right-2 bg-rose-600 text-white rounded-full w-5 h-5 text-[10px] flex items-center justify-center shadow">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            `).join('');
+            const videoHtml = currentVideos.map((src, i) => `
+                <div class="relative group">
+                    <video src="${src}" onclick="openLightbox('${src}', 'video')" class="w-20 h-20 object-cover rounded-lg border border-rose-300 shadow-sm cursor-pointer bg-black"></video>
+                    <div onclick="openLightbox('${src}', 'video')" class="absolute inset-0 flex items-center justify-center bg-black/30 rounded-lg cursor-pointer pointer-events-none">
+                        <i class="fa-solid fa-circle-play text-white text-xl drop-shadow"></i>
+                    </div>
+                    <button type="button" onclick="removeVideo(${i})" class="absolute -top-2 -right-2 bg-rose-600 text-white rounded-full w-5 h-5 text-[10px] flex items-center justify-center shadow z-10">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+            `).join('');
+            container.innerHTML = photoHtml + videoHtml;
+        }
+
+        function removePhoto(index) {
+            currentPhotos.splice(index, 1);
+            renderPhotoPreviews();
+        }
+
+        function removeVideo(index) {
+            currentVideos.splice(index, 1);
+            renderPhotoPreviews();
+        }
+
+        // ==================== LIVE CAMERA VIDEO RECORDER ====================
+        let cameraStream = null;
+        let mediaRecorder = null;
+        let recordedChunks = [];
+        let recTimerInterval = null;
+        let recSeconds = 0;
+
+        async function openCameraRecorder() {
+            if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
+                showToast('เบราว์เซอร์นี้ไม่รองรับการอัดวิดีโอสด', 'error');
+                return;
+            }
+            try {
+                cameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: { ideal: 'environment' } },
+                    audio: true
+                });
+                const preview = document.getElementById('camera-preview');
+                preview.srcObject = cameraStream;
+                resetRecorderUI();
+                document.getElementById('camera-recorder-modal').classList.remove('hidden');
+            } catch (err) {
+                showToast('ไม่สามารถเปิดกล้องได้ กรุณาอนุญาตสิทธิ์กล้อง/ไมค์', 'error');
+            }
+        }
+
+        function startVideoRecording() {
+            if (!cameraStream) return;
+            recordedChunks = [];
+            const options = MediaRecorder.isTypeSupported('video/webm;codecs=vp8,opus')
+                ? { mimeType: 'video/webm;codecs=vp8,opus', videoBitsPerSecond: 600000 }
+                : { videoBitsPerSecond: 600000 };
+
+            try {
+                mediaRecorder = new MediaRecorder(cameraStream, options);
+            } catch (e) {
+                mediaRecorder = new MediaRecorder(cameraStream);
+            }
+
+            mediaRecorder.ondataavailable = (e) => {
+                if (e.data && e.data.size > 0) recordedChunks.push(e.data);
+            };
+
+            mediaRecorder.onstop = () => {
+                const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
+                if (blob.size > 3 * 1024 * 1024) {
+                    showToast('คลิปยาวเกินไป (ขนาดเกิน 3 MB) กรุณาอัดสั้นลง', 'error');
+                    return;
+                }
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    currentVideos.push(ev.target.result);
+                    renderPhotoPreviews();
+                    showToast('บันทึกและแนบวิดีโอสดเรียบร้อย');
+                };
+                reader.readAsDataURL(blob);
+            };
+
+            mediaRecorder.start();
+            recSeconds = 0;
+            updateRecorderTimer();
+            document.getElementById('rec-dot').className = 'w-2.5 h-2.5 rounded-full bg-rose-500 animate-pulse';
+            document.getElementById('btn-start-rec').classList.add('hidden');
+            document.getElementById('btn-stop-rec').classList.remove('hidden');
+
+            recTimerInterval = setInterval(() => {
+                recSeconds++;
+                updateRecorderTimer();
+                if (recSeconds >= 30) {
+                    stopVideoRecording();
+                    closeCameraRecorder();
+                }
+            }, 1000);
+        }
+
+        function stopVideoRecording() {
+            clearInterval(recTimerInterval);
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+            resetRecorderUI();
+        }
+
+        function resetRecorderUI() {
+            clearInterval(recTimerInterval);
+            recSeconds = 0;
+            updateRecorderTimer();
+            document.getElementById('rec-dot').className = 'w-2.5 h-2.5 rounded-full bg-slate-400';
+            document.getElementById('btn-start-rec').classList.remove('hidden');
+            document.getElementById('btn-stop-rec').classList.add('hidden');
+        }
+
+        function updateRecorderTimer() {
+            const m = String(Math.floor(recSeconds / 60)).padStart(2, '0');
+            const s = String(recSeconds % 60).padStart(2, '0');
+            document.getElementById('rec-timer').textContent = `${m}:${s}`;
+        }
+
+        function closeCameraRecorder() {
+            if (mediaRecorder && mediaRecorder.state !== 'inactive') {
+                mediaRecorder.stop();
+            }
+            clearInterval(recTimerInterval);
+            if (cameraStream) {
+                cameraStream.getTracks().forEach(track => track.stop());
+                cameraStream = null;
+            }
+            const preview = document.getElementById('camera-preview');
+            preview.srcObject = null;
+            document.getElementById('camera-recorder-modal').classList.add('hidden');
+        }
+
+        function openLightbox(src, type = 'image') {
+            const imgEl = document.getElementById('lightbox-img');
+            const vidEl = document.getElementById('lightbox-video');
+            if (type === 'video') {
+                imgEl.classList.add('hidden');
+                vidEl.src = src;
+                vidEl.classList.remove('hidden');
+            } else {
+                vidEl.pause();
+                vidEl.src = '';
+                vidEl.classList.add('hidden');
+                imgEl.src = src;
+                imgEl.classList.remove('hidden');
+            }
+            document.getElementById('lightbox').classList.remove('hidden');
+        }
+
+        function closeLightbox(event) {
+            if (event.target.id === 'lightbox-video') return;
+            const vidEl = document.getElementById('lightbox-video');
+            vidEl.pause();
+            vidEl.src = '';
+            document.getElementById('lightbox').classList.add('hidden');
+        }
+
+        // ==================== TICKET MODAL LOGIC ====================
+        function syncDateToText(id) {
+            const val = document.getElementById(id).value;
+            const textEl = document.getElementById(id + '-text');
+            if (!textEl) return;
+            if (!val) {
+                textEl.value = '';
+                return;
+            }
+            const [y, m, d] = val.split('-');
+            const buddhistYear = parseInt(y, 10) + 543;
+            textEl.value = `${d}/${m}/${buddhistYear}`;
+        }
+
+        function syncTextToDate(id) {
+            const textEl = document.getElementById(id + '-text');
+            const dateEl = document.getElementById(id);
+            if (!textEl || !dateEl) return;
+            const raw = textEl.value.trim();
+            if (!raw) {
+                dateEl.value = '';
+                return;
+            }
+            const match = raw.match(/^(\d{1,2})\/(\d{1,2})\/(\d{4})$/);
+            if (match) {
+                const d = match[1].padStart(2, '0');
+                const m = match[2].padStart(2, '0');
+                let y = parseInt(match[3], 10);
+                if (y > 2400) y -= 543;
+                dateEl.value = `${y}-${m}-${d}`;
+            }
+        }
+
+        function openNewTicketModal() {
+            document.getElementById('ticket-form').reset();
+            document.getElementById('ticket-id').value = '';
+            document.getElementById('modal-title').innerHTML = `<i class="fa-solid fa-file-signature text-blue-300"></i> รับเครื่องซ่อมใหม่`;
+            document.getElementById('date-received').value = new Date().toISOString().split('T')[0];
+            syncDateToText('date-received');
+            document.getElementById('date-delivered').value = '';
+            syncDateToText('date-delivered');
+            currentPhotos = [];
+            currentVideos = [];
+            renderPhotoPreviews();
+            clearPattern();
+            calcProfitPreview();
+            document.getElementById('ticket-modal').classList.remove('hidden');
+        }
+
+        function closeTicketModal() {
+            document.getElementById('ticket-modal').classList.add('hidden');
+        }
+
+        function calcProfitPreview() {
+            const charge = Number(document.getElementById('price-charge').value) || 0;
+            const cost = Number(document.getElementById('price-cost').value) || 0;
+            const profit = charge - cost;
+            const el = document.getElementById('profit-preview');
+            el.textContent = `฿${profit.toLocaleString()}`;
+            el.className = `text-lg font-bold ${profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}`;
+        }
+
+        function generateTicketId() {
+            const now = new Date();
+            const yy = String(now.getFullYear()).slice(-2);
+            const mm = String(now.getMonth() + 1).padStart(2, '0');
+            const rand = String(Math.floor(100 + Math.random() * 900));
+            return `REP-${yy}${mm}-${rand}`;
+        }
+
+        function saveTicket(e) {
+            e.preventDefault();
+            const existingId = document.getElementById('ticket-id').value;
+            const status = document.getElementById('ticket-status').value;
+            let dateDelivered = document.getElementById('date-delivered').value;
+            if (status === 'ซ่อมเสร็จ/ส่งมอบแล้ว' && !dateDelivered) {
+                dateDelivered = new Date().toISOString().split('T')[0];
+            }
+
+            const ticketData = {
+                id: existingId || generateTicketId(),
+                custName: document.getElementById('cust-name').value.trim(),
+                custPhone: document.getElementById('cust-phone').value.trim(),
+                custLine: document.getElementById('cust-line').value.trim(),
+                model: document.getElementById('device-model').value.trim(),
+                imei: document.getElementById('device-imei').value.trim(),
+                pin: document.getElementById('device-pin').value.trim(),
+                repairDetails: document.getElementById('repair-details').value.trim(),
+                pattern: [...selectedNodes],
+                patternImg: selectedNodes.length ? patternCanvas.toDataURL('image/png') : '',
+                photos: [...currentPhotos],
+                videos: [...currentVideos],
+                charge: Number(document.getElementById('price-charge').value) || 0,
+                cost: Number(document.getElementById('price-cost').value) || 0,
+                status: status,
+                warrantyDays: Number(document.getElementById('warranty-days').value) || 0,
+                dateReceived: document.getElementById('date-received').value,
+                dateDelivered: dateDelivered
+            };
+
+            if (existingId) {
+                const idx = tickets.findIndex(t => t.id === existingId);
+                if (idx !== -1) tickets[idx] = ticketData;
+                showToast(`แก้ไขงานซ่อม ${ticketData.id} สำเร็จ`);
+            } else {
+                tickets.unshift(ticketData);
+                showToast(`เพิ่มงานซ่อมใหม่ ${ticketData.id} สำเร็จ`);
+            }
+
+            saveToStorage();
+            closeTicketModal();
+            renderAll();
+        }
+
+        function editTicket(id) {
+            const t = tickets.find(item => item.id === id);
+            if (!t) return;
+            document.getElementById('ticket-id').value = t.id;
+            document.getElementById('modal-title').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-300"></i> แก้ไขงานซ่อม ${t.id}`;
+            document.getElementById('cust-name').value = t.custName;
+            document.getElementById('cust-phone').value = t.custPhone;
+            document.getElementById('cust-line').value = t.custLine || '';
+            document.getElementById('device-model').value = t.model;
+            document.getElementById('device-imei').value = t.imei || '';
+            document.getElementById('device-pin').value = t.pin || '';
+            document.getElementById('repair-details').value = t.repairDetails;
+            document.getElementById('price-charge').value = t.charge;
+            document.getElementById('price-cost').value = t.cost;
+            document.getElementById('ticket-status').value = t.status;
+            document.getElementById('warranty-days').value = t.warrantyDays;
+            document.getElementById('date-received').value = t.dateReceived;
+            syncDateToText('date-received');
+            document.getElementById('date-delivered').value = t.dateDelivered || '';
+            syncDateToText('date-delivered');
+            
+            selectedNodes = t.pattern ? [...t.pattern] : [];
+            drawPattern();
+            updatePatternSequenceText();
+
+            currentPhotos = t.photos ? [...t.photos] : [];
+            currentVideos = t.videos ? [...t.videos] : [];
+            renderPhotoPreviews();
+            calcProfitPreview();
+
+            document.getElementById('ticket-modal').classList.remove('hidden');
+        }
+
+        let ticketIdToDelete = null;
+
+        function deleteTicket(id) {
+            ticketIdToDelete = id;
+            document.getElementById('delete-target-id').textContent = id;
+            document.getElementById('confirm-delete-modal').classList.remove('hidden');
+            document.getElementById('btn-confirm-delete').onclick = confirmDeleteTicket;
+        }
+
+        function closeConfirmDelete() {
+            ticketIdToDelete = null;
+            document.getElementById('confirm-delete-modal').classList.add('hidden');
+        }
+
+        function confirmDeleteTicket() {
+            if (!ticketIdToDelete) return;
+            const id = ticketIdToDelete;
+            tickets = tickets.filter(t => t.id !== id);
+            saveToStorage();
+            renderAll();
+            closeConfirmDelete();
+            showToast(`ลบงานซ่อม ${id} แล้ว`);
+        }
+
+        // ==================== VIEW DETAIL & PRINT ====================
+        function viewTicketDetail(id) {
+            const t = tickets.find(item => item.id === id);
+            if (!t) return;
+            const profit = (Number(t.charge) || 0) - (Number(t.cost) || 0);
+            const wInfo = getWarrantyInfo(t);
+            const patternPreviewImg = t.patternImg || generatePatternImage(t.pattern);
+
+            document.getElementById('det-id').textContent = t.id;
+            document.getElementById('detail-content').innerHTML = `
+                <div class="flex flex-wrap justify-between items-center gap-2 pb-3 border-b border-slate-200">
+                    <div>
+                        <span class="text-xs font-medium px-2.5 py-1 rounded-full border ${getStatusBadge(t.status)}">${t.status}</span>
+                        <span class="text-xs font-medium px-2.5 py-1 rounded-full ml-1 ${wInfo.badge}">${wInfo.label}</span>
+                    </div>
+                    <div class="text-xs text-slate-500">วันที่รับเครื่อง: ${formatDateTH(t.dateReceived)}</div>
+                </div>
+
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <div class="text-xs font-bold text-slate-400 mb-1">ข้อมูลลูกค้า</div>
+                        <div class="font-bold text-slate-800">${t.custName}</div>
+                        <div class="text-slate-600"><i class="fa-solid fa-phone text-xs mr-1"></i> ${t.custPhone}</div>
+                        ${t.custLine ? `<div class="text-emerald-600 text-xs mt-0.5"><i class="fa-brands fa-line mr-1"></i> ${t.custLine}</div>` : ''}
+                    </div>
+                    <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        <div class="text-xs font-bold text-slate-400 mb-1">ข้อมูลเครื่อง</div>
+                        <div class="font-bold text-slate-800">${t.model}</div>
+                        <div class="text-xs text-slate-600">IMEI: ${t.imei || '-'}</div>
+                        <div class="text-xs text-slate-600">รหัส PIN: <span class="font-bold">${t.pin || '-'}</span></div>
+                    </div>
+                </div>
+
+                <div class="bg-blue-50/50 p-3 rounded-xl border border-blue-100">
+                    <div class="text-xs font-bold text-brand-700 mb-1">อาการเสีย / รายการซ่อม</div>
+                    <div class="text-slate-800 whitespace-pre-line">${t.repairDetails}</div>
+                </div>
+
+                ${(patternPreviewImg || (t.pattern && t.pattern.length > 0)) ? `
+                    <div class="flex items-center gap-4 bg-slate-50 p-3 rounded-xl border border-slate-200">
+                        ${patternPreviewImg ? `<img src="${patternPreviewImg}" onclick="openLightbox('${patternPreviewImg}', 'image')" title="คลิกเพื่อขยายดูรูปใหญ่" class="w-28 h-28 bg-white rounded-xl border border-slate-300 shadow-sm cursor-pointer hover:opacity-90 p-1">` : ''}
+                        <div>
+                            <div class="text-xs font-bold text-slate-500">รหัสลากเส้น (Pattern Lock)</div>
+                            <div class="font-bold text-brand-700 mt-1">${t.pattern.join(' → ')}</div>
+                            <div class="text-[11px] text-slate-500 mt-1 flex items-center gap-1.5">
+                                <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-500"></span> จุดเขียว = จุดเริ่มต้นลาก (คลิกที่รูปเพื่อขยาย)
+                            </div>
+                        </div>
+                    </div>
+                ` : ''}
+
+                <div class="bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div class="text-xs font-bold text-slate-600 mb-2 flex items-center justify-between">
+                        <span><i class="fa-solid fa-photo-film text-brand-600 mr-1"></i> รูปถ่าย & วิดีโอหลักฐาน (${(t.photos ? t.photos.length : 0) + (t.videos ? t.videos.length : 0)} ไฟล์)</span>
+                        ${((t.photos && t.photos.length > 0) || (t.videos && t.videos.length > 0)) ? '<span class="text-[11px] font-normal text-slate-400">คลิกเพื่อขยาย/เล่น</span>' : ''}
+                    </div>
+                    ${((t.photos && t.photos.length > 0) || (t.videos && t.videos.length > 0)) ? `
+                        <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">
+                            ${(t.photos || []).map(src => `<img src="${src}" onclick="openLightbox('${src}', 'image')" class="w-full h-24 object-cover rounded-lg border border-slate-300 shadow-sm cursor-pointer hover:opacity-90 transition">`).join('')}
+                            ${(t.videos || []).map(src => `
+                                <div class="relative w-full h-24 rounded-lg overflow-hidden border border-rose-300 shadow-sm cursor-pointer bg-black group" onclick="openLightbox('${src}', 'video')">
+                                    <video src="${src}" class="w-full h-full object-cover opacity-80 group-hover:opacity-100 transition"></video>
+                                    <div class="absolute inset-0 flex items-center justify-center">
+                                        <i class="fa-solid fa-circle-play text-white text-2xl drop-shadow"></i>
+                                    </div>
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : `
+                        <div class="text-xs text-slate-400 italic py-3 text-center border border-dashed border-slate-300 rounded-lg bg-white">
+                            ยังไม่มีรูปถ่ายหรือวิดีโอหลักฐานแนบมากับงานนี้
+                        </div>
+                    `}
+                </div>
+
+                <div class="grid grid-cols-3 gap-2 text-center bg-slate-50 p-3 rounded-xl border border-slate-200">
+                    <div>
+                        <div class="text-xs text-slate-500">ราคาซ่อม</div>
+                        <div class="font-bold text-blue-700">฿${Number(t.charge).toLocaleString()}</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500">ต้นทุนอะไหล่</div>
+                        <div class="font-bold text-rose-600">฿${Number(t.cost).toLocaleString()}</div>
+                    </div>
+                    <div>
+                        <div class="text-xs text-slate-500">กำไรสุทธิ</div>
+                        <div class="font-bold text-emerald-600">฿${profit.toLocaleString()}</div>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('btn-print-ticket').onclick = () => printTicket(t);
+            document.getElementById('detail-modal').classList.remove('hidden');
+        }
+
+        function closeDetailModal() {
+            document.getElementById('detail-modal').classList.add('hidden');
+        }
+
+        function printTicket(t) {
+            const printArea = document.getElementById('print-area');
+            printArea.innerHTML = `
+                <div class="border-2 border-slate-800 p-6 rounded-lg font-sans">
+                    <div class="flex justify-between items-start border-b-2 border-slate-800 pb-4 mb-4">
+                        <div>
+                            <h1 class="text-2xl font-bold">ใบรับซ่อมมือถือ - ไดโนโมบาย</h1>
+                            <p class="text-sm text-slate-600">Dino Mobile · ศูนย์บริการซ่อมมือถือและอุปกรณ์ไอทีครบวงจร</p>
+                        </div>
+                        <div class="text-right">
+                            <div class="font-bold text-lg">${t.id}</div>
+                            <div class="text-xs">วันที่รับเครื่อง: ${formatDateTH(t.dateReceived)}</div>
+                        </div>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4 text-sm mb-4">
+                        <div>
+                            <p class="font-bold">ข้อมูลลูกค้า:</p>
+                            <p>ชื่อ: ${t.custName}</p>
+                            <p>โทร: ${t.custPhone}</p>
+                            ${t.custLine ? `<p>LINE: ${t.custLine}</p>` : ''}
+                        </div>
+                        <div>
+                            <p class="font-bold">ข้อมูลเครื่อง:</p>
+                            <p>รุ่น: ${t.model}</p>
+                            <p>IMEI: ${t.imei || '-'}</p>
+                            <p>รับประกัน: ${t.warrantyDays > 0 ? `${t.warrantyDays} วัน` : 'ไม่รับประกัน'}</p>
+                        </div>
+                    </div>
+                    <div class="border border-slate-300 p-3 rounded mb-4 text-sm">
+                        <p class="font-bold mb-1">อาการเสีย / รายการซ่อม:</p>
+                        <p>${t.repairDetails}</p>
+                    </div>
+                    <div class="flex justify-between items-center text-base font-bold border-t border-b border-slate-800 py-3 mb-6">
+                        <span>ราคาประเมิน / ค่าบริการรวม:</span>
+                        <span>฿${Number(t.charge).toLocaleString()} บาท</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-8 text-center text-xs mt-10 pt-4">
+                        <div>
+                            <div class="border-b border-slate-400 w-3/4 mx-auto mb-1"></div>
+                            <p>ลงชื่อลูกค้า / ผู้ส่งซ่อม</p>
+                        </div>
+                        <div>
+                            <div class="border-b border-slate-400 w-3/4 mx-auto mb-1"></div>
+                            <p>ลงชื่อผู้รับเครื่อง / ช่าง</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+            printArea.classList.remove('hidden');
+            window.print();
+            printArea.classList.add('hidden');
+        }
+
+        function formatDateTH(dateStr) {
+            if (!dateStr) return '-';
+            const d = new Date(dateStr);
+            if (isNaN(d)) return dateStr;
+            return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' });
+        }
+    </script>
+</body>
+</html>
