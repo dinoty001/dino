@@ -2741,7 +2741,34 @@
             try {
                 localStorage.setItem(STORAGE_KEY, JSON.stringify(tickets));
             } catch (_) {
-                showToast('พื้นที่ในเครื่องเต็ม! แนะนำให้เชื่อมต่อ Firebase Storage สำหรับรูป/คลิป', 'error');
+                try {
+                    const slimTickets = tickets.map(t => {
+                        const copy = { ...t };
+                        ['photos', 'postClaimPhotos'].forEach(key => {
+                            if (Array.isArray(copy[key])) {
+                                copy[key] = copy[key].filter(u => typeof u === 'string' && /^https?:\/\//.test(u));
+                            }
+                        });
+                        ['videos', 'postClaimVideos'].forEach(key => {
+                            if (Array.isArray(copy[key])) {
+                                copy[key] = copy[key].filter(v =>
+                                    typeof v === 'string'
+                                        ? /^https?:\/\//.test(v)
+                                        : (v && typeof v.url === 'string' && /^https?:\/\//.test(v.url))
+                                );
+                            }
+                        });
+                        if (typeof copy.slipPhoto === 'string' && copy.slipPhoto.startsWith('data:')) {
+                            copy.slipPhoto = '';
+                        }
+                        return copy;
+                    });
+                    localStorage.setItem(STORAGE_KEY, JSON.stringify(slimTickets));
+                } catch (__) {
+                    if (!db) {
+                        showToast('พื้นที่แคชในเครื่องเต็ม กรุณาเชื่อมต่อ Firebase', 'error');
+                    }
+                }
             }
         }
 
