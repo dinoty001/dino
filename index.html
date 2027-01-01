@@ -457,6 +457,11 @@
                         <span class="hidden lg:inline">นำเข้าข้อมูล</span>
                         <input type="file" accept=".json,application/json" class="hidden" onchange="importData(event)">
                     </label>
+                    <button type="button" onclick="openTrashModal()" title="ถังขยะ / กู้คืนรายการที่ลบ" class="owner-only relative bg-white/10 hover:bg-white/20 active:scale-95 text-white px-2.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fa-solid fa-trash-arrow-up"></i>
+                        <span class="hidden lg:inline">กู้คืน</span>
+                        <span id="trash-badge" class="hidden bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none">0</span>
+                    </button>
                     <button id="btn-new-ticket" onclick="openNewTicketModal()" class="bg-blue-500 hover:bg-blue-400 active:scale-95 text-white px-3.5 py-2 rounded-xl text-xs sm:text-sm font-medium shadow transition flex items-center gap-2 whitespace-nowrap">
                         <i class="fa-solid fa-plus"></i>
                         <span class="hidden sm:inline">รับเครื่องซ่อมใหม่</span>
@@ -1959,6 +1964,43 @@
         </div>
     </div>
 
+    <!-- ==================== MODAL: TRASH / RESTORE DELETED ITEMS ==================== -->
+    <div id="trash-modal" class="fixed inset-0 z-[76] hidden overflow-y-auto no-print">
+        <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeTrashModal()"></div>
+        <div class="relative min-h-screen flex items-center justify-center p-3 sm:p-4">
+            <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-2xl max-h-[90vh] overflow-hidden flex flex-col">
+                <div class="bg-slate-800 text-white px-5 sm:px-6 py-4 flex items-center justify-between gap-2">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold flex items-center gap-2">
+                            <i class="fa-solid fa-trash-arrow-up text-emerald-300"></i>
+                            ถังขยะ / กู้คืนรายการที่ลบ
+                        </h3>
+                        <p class="text-[11px] sm:text-xs text-slate-300 mt-0.5">เก็บสูงสุด 100 รายการล่าสุดที่ลบออกจากเครื่องนี้ กดกู้คืนได้ทันที</p>
+                    </div>
+                    <button type="button" onclick="closeTrashModal()" class="text-slate-300 hover:text-white text-xl transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+                <div class="px-5 py-3 border-b border-slate-200 bg-slate-50 flex flex-wrap items-center justify-between gap-2">
+                    <div class="flex flex-wrap items-center gap-1.5" id="trash-filter-chips">
+                        <button type="button" onclick="setTrashFilter('ALL')" data-trash-filter="ALL" class="trash-chip px-3 py-1 rounded-full text-xs font-semibold border transition">ทั้งหมด</button>
+                        <button type="button" onclick="setTrashFilter('ticket')" data-trash-filter="ticket" class="trash-chip px-3 py-1 rounded-full text-xs font-semibold border transition">งานซ่อม</button>
+                        <button type="button" onclick="setTrashFilter('kb')" data-trash-filter="kb" class="trash-chip px-3 py-1 rounded-full text-xs font-semibold border transition">คลังอาการ</button>
+                        <button type="button" onclick="setTrashFilter('part')" data-trash-filter="part" class="trash-chip px-3 py-1 rounded-full text-xs font-semibold border transition">อะไหล่</button>
+                    </div>
+                    <button type="button" id="btn-empty-trash" onclick="emptyTrashAll()" class="text-xs font-semibold text-rose-600 hover:text-rose-700 hover:bg-rose-50 px-2.5 py-1 rounded-lg transition">
+                        <i class="fa-solid fa-broom mr-1"></i>ล้างถังขยะ
+                    </button>
+                </div>
+                <div id="trash-list" class="p-4 sm:p-5 overflow-y-auto space-y-2.5 flex-1"></div>
+                <div id="trash-empty" class="hidden py-12 text-center text-slate-400">
+                    <i class="fa-solid fa-box-open text-4xl mb-2 text-slate-300"></i>
+                    <p class="font-semibold text-slate-600 text-sm">ไม่มีรายการที่ลบในหมวดนี้</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- ==================== MODAL: CLOUD & SECURITY SETTINGS ==================== -->
     <div id="cloud-modal" class="fixed inset-0 z-[70] hidden flex items-center justify-center p-4 no-print">
         <div class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm" onclick="closeCloudModal()"></div>
@@ -2341,6 +2383,9 @@
         const KB_KEY = 'dino_mobile_kb_v1';
         const KB_COLLECTION = 'dino_mobile_kb';
         const DELETED_KB_KEY = 'dino_mobile_deleted_kb_v1';
+        const TRASH_KEY = 'dino_mobile_trash_v1';
+        let trashItems = [];
+        let trashFilterType = 'ALL';
         let repairKB = [];
         let kbActiveCategory = '';
         let kbCurrentPhotos = [];
@@ -4226,7 +4271,10 @@
             if (!ok) return;
             const idSet = new Set(ids.map(String));
             tickets.forEach(t => {
-                if (idSet.has(String(t.id)) && t.partId) adjustPartStock(t.partId, 1);
+                if (idSet.has(String(t.id))) {
+                    pushToTrash('ticket', t);
+                    if (t.partId) adjustPartStock(t.partId, 1);
+                }
             });
             tickets = tickets.filter(t => !idSet.has(String(t.id)));
             saveToStorage();
@@ -4772,6 +4820,7 @@
         async function removePartsByIds(ids, toastMsg) {
             const idSet = new Set(ids.map(String));
             if (!idSet.size) return;
+            parts.forEach(p => { if (idSet.has(String(p.id))) pushToTrash('part', p); });
             parts = parts.filter(p => !idSet.has(String(p.id)));
             savePartsToStorage();
             addDeletedPartIds(Array.from(idSet));
@@ -5951,6 +6000,7 @@
             const t = tickets.find(x => x.id === id);
             if (!t) return;
             if (!await askBox(`ต้องการลบงานซ่อม ${t.id} ใช่หรือไม่?`)) return;
+            pushToTrash('ticket', t);
             if (t.partId) adjustPartStock(t.partId, 1);
             tickets = tickets.filter(x => x.id !== id);
             saveToStorage();
@@ -6794,6 +6844,7 @@
             if (!ids.length) return;
             if (!await askBox(`ลบเคสที่เลือกทั้งหมด ${ids.length} รายการ ออกจากคลังอาการและคลาวด์?`)) return;
             const idSet = new Set(ids);
+            repairKB.forEach(k => { if (idSet.has(k.id)) pushToTrash('kb', k); });
             repairKB = repairKB.filter(k => !idSet.has(k.id));
             ids.forEach(id => {
                 markKBDeleted(id);
@@ -6924,6 +6975,7 @@
             const item = repairKB.find(k => k.id === id);
             if (!item) return;
             if (!await askBox(`ลบเคส "${item.model} — ${item.symptom.slice(0, 30)}" ออกจากคลังอาการ?`)) return;
+            pushToTrash('kb', item);
             repairKB = repairKB.filter(k => k.id !== id);
             markKBDeleted(id);
             deleteKBCaseFromCloud(id);
@@ -7570,6 +7622,218 @@
             renderKBPhotoPreviews();
         }
 
+
+        // ==================== TRASH / RESTORE DELETED ITEMS ====================
+        function loadTrash() {
+            try {
+                const parsed = JSON.parse(localStorage.getItem(TRASH_KEY) || '[]');
+                trashItems = Array.isArray(parsed) ? parsed : [];
+            } catch (_) {
+                trashItems = [];
+            }
+            updateTrashBadge();
+        }
+
+        function saveTrash() {
+            if (trashItems.length > 100) trashItems = trashItems.slice(0, 100);
+            try {
+                localStorage.setItem(TRASH_KEY, JSON.stringify(trashItems));
+            } catch (_) {
+                // Trim heavy base64 media inside trash snapshots if localStorage is tight
+                try {
+                    const slim = trashItems.map(entry => {
+                        const d = entry.data ? { ...entry.data } : {};
+                        ['photos', 'postClaimPhotos'].forEach(k => {
+                            if (Array.isArray(d[k])) d[k] = d[k].filter(u => typeof u === 'string' && /^https?:\/\//.test(u));
+                        });
+                        ['videos', 'postClaimVideos'].forEach(k => {
+                            if (Array.isArray(d[k])) d[k] = [];
+                        });
+                        if (typeof d.slipPhoto === 'string' && d.slipPhoto.startsWith('data:')) d.slipPhoto = '';
+                        return { ...entry, data: d };
+                    });
+                    localStorage.setItem(TRASH_KEY, JSON.stringify(slim));
+                } catch (__) {}
+            }
+            updateTrashBadge();
+        }
+
+        function pushToTrash(type, data) {
+            if (!data || !data.id) return;
+            const trashId = `${type}_${data.id}_${Date.now()}`;
+            let clone = {};
+            try { clone = JSON.parse(JSON.stringify(data)); } catch (_) { clone = { ...data }; }
+            trashItems.unshift({
+                trashId,
+                type,
+                itemId: String(data.id),
+                deletedAt: Date.now(),
+                data: clone
+            });
+            saveTrash();
+        }
+
+        function updateTrashBadge() {
+            const b = $('trash-badge');
+            if (!b) return;
+            const n = trashItems.length;
+            b.textContent = n;
+            b.classList.toggle('hidden', n === 0);
+        }
+
+        function openTrashModal() {
+            renderTrashList();
+            $('trash-modal')?.classList.remove('hidden');
+        }
+
+        function closeTrashModal() {
+            $('trash-modal')?.classList.add('hidden');
+        }
+
+        function setTrashFilter(type) {
+            trashFilterType = type;
+            renderTrashList();
+        }
+
+        function unmarkDeletedKey(storageKey, id) {
+            try {
+                const raw = JSON.parse(localStorage.getItem(storageKey) || '{}');
+                if (Array.isArray(raw)) {
+                    const next = raw.filter(x => String(x) !== String(id));
+                    localStorage.setItem(storageKey, JSON.stringify(next));
+                } else if (raw && typeof raw === 'object') {
+                    delete raw[String(id)];
+                    localStorage.setItem(storageKey, JSON.stringify(raw));
+                }
+            } catch (_) {}
+        }
+
+        function renderTrashList() {
+            // Highlight active filter chip
+            document.querySelectorAll('.trash-chip').forEach(btn => {
+                const active = btn.dataset.trashFilter === trashFilterType;
+                btn.className = 'trash-chip px-3 py-1 rounded-full text-xs font-semibold border transition ' + (
+                    active
+                        ? 'bg-slate-800 text-white border-slate-800'
+                        : 'bg-white text-slate-700 border-slate-300 hover:bg-slate-100'
+                );
+            });
+            const listEl = $('trash-list');
+            const emptyEl = $('trash-empty');
+            const clearBtn = $('btn-empty-trash');
+            if (!listEl || !emptyEl) return;
+            if (clearBtn) clearBtn.classList.toggle('hidden', trashItems.length === 0);
+
+            const filtered = trashItems.filter(it => trashFilterType === 'ALL' || it.type === trashFilterType);
+            if (!filtered.length) {
+                listEl.innerHTML = '';
+                emptyEl.classList.remove('hidden');
+                return;
+            }
+            emptyEl.classList.add('hidden');
+
+            const typeMeta = {
+                ticket: { label: 'งานซ่อม', cls: 'bg-blue-50 text-blue-700 border-blue-200' },
+                kb: { label: 'คลังอาการ', cls: 'bg-teal-50 text-teal-700 border-teal-200' },
+                part: { label: 'อะไหล่', cls: 'bg-amber-50 text-amber-800 border-amber-200' }
+            };
+
+            listEl.innerHTML = filtered.map(entry => {
+                const meta = typeMeta[entry.type] || typeMeta.ticket;
+                const d = entry.data || {};
+                const title = entry.type === 'ticket'
+                    ? `${d.id || ''} — ${d.custName || 'ไม่ระบุชื่อ'} (${d.model || '-'})`
+                    : (entry.type === 'kb'
+                        ? `${d.model || 'ไม่ระบุรุ่น'} — ${String(d.symptom || '').slice(0, 48)}`
+                        : `${d.name || d.id || 'อะไหล่'} (คงเหลือ ${Number(d.qty) || 0})`);
+                const sub = entry.type === 'ticket'
+                    ? (d.repairDetails || '').slice(0, 65)
+                    : (entry.type === 'kb' ? (d.category || '') : (d.shop || ''));
+                const dt = new Date(entry.deletedAt || Date.now()).toLocaleString('th-TH', {
+                    day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit'
+                });
+                return `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                    <div class="min-w-0 space-y-0.5">
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <span class="px-2 py-0.5 rounded-full border text-[10px] font-bold ${meta.cls}">${meta.label}</span>
+                            <span class="text-[11px] text-slate-500"><i class="fa-regular fa-clock mr-1"></i>ลบเมื่อ ${esc(dt)}</span>
+                        </div>
+                        <div class="font-bold text-slate-900 text-xs sm:text-sm truncate">${esc(title)}</div>
+                        ${sub ? `<div class="text-[11px] text-slate-500 truncate">${esc(sub)}</div>` : ''}
+                    </div>
+                    <div class="flex items-center gap-1.5 shrink-0">
+                        <button type="button" onclick="restoreTrashItem('${esc(entry.trashId)}')" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1 transition">
+                            <i class="fa-solid fa-rotate-left"></i> กู้คืน
+                        </button>
+                        <button type="button" onclick="deleteTrashItemForever('${esc(entry.trashId)}')" class="bg-white hover:bg-rose-50 text-rose-600 border border-rose-200 px-2.5 py-1.5 rounded-lg text-xs font-semibold transition" title="ลบถาวร">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        function restoreTrashItem(trashId) {
+            const idx = trashItems.findIndex(x => x.trashId === trashId);
+            if (idx < 0) return;
+            const entry = trashItems[idx];
+            const item = entry.data;
+            if (!item || !item.id) return;
+
+            if (entry.type === 'ticket') {
+                item.updatedAt = Date.now();
+                item.deleted = false;
+                unmarkDeletedKey(DELETED_TICKETS_KEY, item.id);
+                const exists = tickets.findIndex(t => t.id === item.id);
+                if (exists >= 0) tickets[exists] = item;
+                else tickets.unshift(item);
+                saveToStorage();
+                if (typeof pushTicketToCloud === 'function') pushTicketToCloud(item);
+                else if (db) db.collection(FIRESTORE_COLLECTION).doc(item.id).set(item).catch(() => {});
+                showToast(`กู้คืนงานซ่อม ${item.id} เรียบร้อย`);
+            } else if (entry.type === 'kb') {
+                item.updatedAt = Date.now();
+                unmarkDeletedKey(DELETED_KB_KEY, item.id);
+                const exists = repairKB.findIndex(k => k.id === item.id);
+                if (exists >= 0) repairKB[exists] = item;
+                else repairKB.unshift(item);
+                saveKB();
+                syncKBCaseToCloud(item);
+                showToast(`กู้คืนเคสคลังอาการ "${item.model || item.id}" เรียบร้อย`);
+            } else if (entry.type === 'part') {
+                unmarkDeletedKey(DELETED_PARTS_KEY, item.id);
+                const exists = parts.findIndex(p => String(p.id) === String(item.id));
+                if (exists >= 0) parts[exists] = item;
+                else parts.unshift(item);
+                normalizePartsIds();
+                savePartsToStorage();
+                if (db) db.collection(PARTS_COLLECTION).doc(String(item.id)).set(item).catch(() => {});
+                populatePartSelect();
+                showToast(`กู้คืนอะไหล่ "${item.name || item.id}" เรียบร้อย`);
+            }
+
+            trashItems.splice(idx, 1);
+            saveTrash();
+            renderAll();
+            renderTrashList();
+        }
+
+        async function deleteTrashItemForever(trashId) {
+            if (!await askBox('ลบรายการนี้ออกจากถังขยะถาวร? (จะกู้คืนไม่ได้อีก)')) return;
+            trashItems = trashItems.filter(x => x.trashId !== trashId);
+            saveTrash();
+            renderTrashList();
+        }
+
+        async function emptyTrashAll() {
+            if (!trashItems.length) return;
+            if (!await askBox(`ล้างถังขยะทั้งหมด ${trashItems.length} รายการถาวร? (จะกู้คืนไม่ได้อีก)`)) return;
+            trashItems = [];
+            saveTrash();
+            renderTrashList();
+            showToast('ล้างถังขยะเรียบร้อยแล้ว');
+        }
+
         // ==================== EXPOSE PUBLIC API ====================
         Object.assign(window, {
             unlockShopPin, toggleRole, toggleMobileMenu, closeMobileMenu, switchTab, setStatusChip, setListViewMode, openListFullscreen, closeListFullscreen, openCloudModal, closeCloudModal,
@@ -7582,7 +7846,7 @@
             openNewTicketModal, closeTicketModal, editTicket, saveTicket, applyPartCost,
             calcProfitPreview, clearPattern, toggleClaimFields, handleImageUpload,
             handleVideoUpload, toggleVideoRecorder, startRecordingVideo, stopRecordingVideo,
-            closeVideoRecorder, closeDetailModal, viewTicketDetail, deleteTicket, startWarrantyClaimForTicket, deliverClaimAndStartWarranty, addExpense, deleteExpense, openPromptPayModal, closePromptPayModal, handleSlipUpload, confirmTicketPaid, downloadReceiptPNG, openLightbox, renderKBTab, setKBCategory, clearKBSearch, openKBModal, openKBModalFromTicket, closeKBModal, saveKBCase, deleteKBCase, applyKBToNewTicket, updateTicketKBHint, fillTicketFromKBHint, handleKBImageUpload, removeKBPhoto, renderKBPhotoPreviews, openKBDetailModal, closeKBDetailModal, openAIDiagModal, openAIDiagFromSearch, closeAIDiagModal, toggleAIApiSettings, saveAIApiKey, clearAIApiKey, runAIDiagnosis, saveAIDiagnosisToKB, handleAISchematicUpload, removeAISchematicPhoto, toggleSelectKB, toggleSelectAllKB, clearSelectedKB, deleteSelectedKB
+            closeVideoRecorder, closeDetailModal, viewTicketDetail, deleteTicket, startWarrantyClaimForTicket, deliverClaimAndStartWarranty, addExpense, deleteExpense, openPromptPayModal, closePromptPayModal, handleSlipUpload, confirmTicketPaid, downloadReceiptPNG, openLightbox, renderKBTab, setKBCategory, clearKBSearch, openKBModal, openKBModalFromTicket, closeKBModal, saveKBCase, deleteKBCase, applyKBToNewTicket, updateTicketKBHint, fillTicketFromKBHint, handleKBImageUpload, removeKBPhoto, renderKBPhotoPreviews, openKBDetailModal, closeKBDetailModal, openAIDiagModal, openAIDiagFromSearch, closeAIDiagModal, toggleAIApiSettings, saveAIApiKey, clearAIApiKey, runAIDiagnosis, saveAIDiagnosisToKB, handleAISchematicUpload, removeAISchematicPhoto, toggleSelectKB, toggleSelectAllKB, clearSelectedKB, deleteSelectedKB, openTrashModal, closeTrashModal, setTrashFilter, restoreTrashItem, deleteTrashItemForever, emptyTrashAll
         });
 
         // ==================== INIT ====================
@@ -7592,6 +7856,7 @@
             loadParts();
             loadExpenses();
             loadKB();
+            loadTrash();
             populateTechnicianList();
             initPatternCanvas();
             initThaiDatePicker('date-received', 'date-received-picker');
