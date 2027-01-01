@@ -8479,23 +8479,56 @@
                             <i class="fa-solid fa-trash-can"></i> ลบแถว
                         </button>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
-                        <input type="text" value="${esc(r.custName)}" oninput="setNBRowField(${i}, 'custName', this.value)" placeholder="ชื่อลูกค้า" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
-                        <input type="text" value="${esc(r.custPhone)}" oninput="setNBRowField(${i}, 'custPhone', this.value)" placeholder="เบอร์โทร" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
-                        <input type="text" value="${esc(r.model)}" oninput="setNBRowField(${i}, 'model', this.value)" placeholder="รุ่นเครื่อง *" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <label class="block space-y-1">
+                            <span class="block text-[11px] font-semibold text-slate-600">ชื่อลูกค้า</span>
+                            <input type="text" value="${esc(r.custName)}" oninput="setNBRowField(${i}, 'custName', this.value)" placeholder="ระบุชื่อลูกค้า" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                        </label>
+                        <label class="block space-y-1">
+                            <span class="block text-[11px] font-semibold text-slate-600">เบอร์โทร</span>
+                            <input type="text" value="${esc(r.custPhone)}" oninput="setNBRowField(${i}, 'custPhone', this.value)" placeholder="08x-xxxxxxx" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white tabular-nums">
+                        </label>
+                        <label class="block space-y-1">
+                            <span class="block text-[11px] font-semibold text-slate-600">รุ่นเครื่อง <span class="text-rose-500">*</span></span>
+                            <input type="text" value="${esc(r.model)}" oninput="setNBRowField(${i}, 'model', this.value)" placeholder="ยี่ห้อ รุ่น สี" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                        </label>
                     </div>
-                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
-                        <input type="text" value="${esc(r.repairDetails)}" oninput="setNBRowField(${i}, 'repairDetails', this.value)" placeholder="อาการ / รายการซ่อม *" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
-                        <input type="number" min="0" value="${r.charge || ''}" oninput="setNBRowField(${i}, 'charge', Number(this.value) || 0)" placeholder="ราคา (฿)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-bold">
-                        <input type="number" min="0" value="${r.depositAmount || ''}" oninput="setNBRowField(${i}, 'depositAmount', Number(this.value) || 0)" placeholder="มัดจำ (฿)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <label class="block space-y-1 col-span-2">
+                            <span class="block text-[11px] font-semibold text-slate-600">อาการ / รายการซ่อม <span class="text-rose-500">*</span></span>
+                            <input type="text" value="${esc(r.repairDetails)}" oninput="setNBRowField(${i}, 'repairDetails', this.value)" placeholder="เช่น เปลี่ยนจอ" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                        </label>
+                        <label class="block space-y-1">
+                            <span class="block text-[11px] font-semibold text-slate-600">ราคาประเมิน (฿)</span>
+                            <input type="number" min="0" value="${r.charge || ''}" oninput="setNBRowField(${i}, 'charge', Number(this.value) || 0)" placeholder="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-bold tabular-nums">
+                        </label>
+                        <label class="block space-y-1">
+                            <span class="block text-[11px] font-semibold text-slate-600">มัดจำ (฿)</span>
+                            <input type="number" min="0" value="${r.depositAmount || ''}" oninput="setNBRowField(${i}, 'depositAmount', Number(this.value) || 0)" placeholder="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right tabular-nums">
+                        </label>
                     </div>
-                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                        <input type="text" value="${esc(r.pin || '')}" oninput="setNBRowField(${i}, 'pin', this.value)" placeholder="รหัสหน้าจอ (PIN)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
-                        <input type="date" value="${esc(r.dateReceived || '')}" onchange="setNBRowField(${i}, 'dateReceived', this.value)" title="วันที่รับเครื่อง (เว้นว่าง = วันนี้)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
-                        <input type="number" min="0" value="${r.warrantyDays || ''}" oninput="setNBRowField(${i}, 'warrantyDays', Number(this.value) || 0)" placeholder="ประกัน (วัน)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
-                        <input type="text" value="${esc(r.imei || '')}" oninput="setNBRowField(${i}, 'imei', this.value)" placeholder="IMEI (ถ้ามี)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
+                        <label class="block space-y-1">
+                            <span class="block text-[11px] font-semibold text-slate-600">รหัสหน้าจอ (PIN)</span>
+                            <input type="text" value="${esc(r.pin || '')}" oninput="setNBRowField(${i}, 'pin', this.value)" placeholder="-" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white tabular-nums">
+                        </label>
+                        <label class="block space-y-1">
+                            <span class="block text-[11px] font-semibold text-slate-600">วันที่รับเครื่อง</span>
+                            <input type="date" value="${esc(r.dateReceived || '')}" onchange="setNBRowField(${i}, 'dateReceived', this.value)" title="เว้นว่าง = วันนี้" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                        </label>
+                        <label class="block space-y-1">
+                            <span class="block text-[11px] font-semibold text-slate-600">ประกันร้าน (วัน)</span>
+                            <input type="number" min="0" value="${r.warrantyDays || ''}" oninput="setNBRowField(${i}, 'warrantyDays', Number(this.value) || 0)" placeholder="30" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white tabular-nums">
+                        </label>
+                        <label class="block space-y-1">
+                            <span class="block text-[11px] font-semibold text-slate-600">IMEI (ถ้ามี)</span>
+                            <input type="text" value="${esc(r.imei || '')}" oninput="setNBRowField(${i}, 'imei', this.value)" placeholder="-" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white tabular-nums">
+                        </label>
                     </div>
-                    <input type="text" value="${esc(r.note || '')}" oninput="setNBRowField(${i}, 'note', this.value)" placeholder="หมายเหตุใบรับซ่อม (เช่น เลขที่, ตัวเครื่อง, ประกันจอ 15 วัน)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white/80 text-[11px] text-slate-700">
+                    <label class="block space-y-1">
+                        <span class="block text-[11px] font-semibold text-slate-600">หมายเหตุใบรับซ่อม</span>
+                        <input type="text" value="${esc(r.note || '')}" oninput="setNBRowField(${i}, 'note', this.value)" placeholder="เช่น เลขที่, รายการที่ส่งมาด้วย, ประกันจอ 15 วัน" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white/90 text-[11px] text-slate-700">
+                    </label>
                 </div>
             `).join('');
             updateNBCreateButton();
