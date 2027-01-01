@@ -462,6 +462,10 @@
                         <span class="hidden lg:inline">กู้คืน</span>
                         <span id="trash-badge" class="hidden bg-rose-500 text-white text-[10px] font-bold px-1.5 py-0.5 rounded-full leading-none">0</span>
                     </button>
+                    <button id="btn-scan-notebook" onclick="openNotebookScanModal()" title="สแกนใบรับซ่อม / สมุดจดด้วย AI" class="bg-zinc-800 hover:bg-zinc-700 border border-yellow-400/60 active:scale-95 text-yellow-300 px-3 py-2 rounded-xl text-xs sm:text-sm font-bold shadow transition flex items-center gap-1.5 whitespace-nowrap">
+                        <i class="fa-solid fa-book-open-reader"></i>
+                        <span class="hidden sm:inline">สแกนสมุด</span>
+                    </button>
                     <button id="btn-new-ticket" onclick="openNewTicketModal()" class="bg-yellow-400 hover:bg-yellow-300 active:scale-95 text-zinc-950 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold shadow transition flex items-center gap-2 whitespace-nowrap">
                         <i class="fa-solid fa-plus"></i>
                         <span class="hidden sm:inline">รับเครื่องซ่อมใหม่</span>
@@ -487,10 +491,14 @@
                     <i class="fa-solid fa-xmark text-lg"></i>
                 </button>
             </div>
-            <div id="mobile-popup-actions" class="lg:hidden px-3.5 pt-3.5">
-                <button type="button" onclick="closeMobileMenu(); openNewTicketModal();" class="w-full py-3 px-4 rounded-2xl bg-gradient-to-r from-blue-500 to-sky-400 hover:from-blue-400 hover:to-sky-300 active:scale-[0.98] text-white font-bold text-sm shadow-lg shadow-blue-950/30 flex items-center justify-center gap-2 transition">
-                    <i class="fa-solid fa-plus text-base"></i>
-                    <span>รับเครื่องซ่อมใหม่</span>
+            <div id="mobile-popup-actions" class="lg:hidden px-3.5 pt-3.5 grid grid-cols-2 gap-2">
+                <button type="button" onclick="closeMobileMenu(); openNewTicketModal();" class="py-3 px-3 rounded-2xl bg-yellow-400 hover:bg-yellow-300 active:scale-[0.98] text-zinc-950 font-bold text-xs shadow flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid fa-plus text-sm"></i>
+                    <span>รับเครื่องใหม่</span>
+                </button>
+                <button type="button" onclick="closeMobileMenu(); openNotebookScanModal();" class="py-3 px-3 rounded-2xl bg-zinc-800 hover:bg-zinc-700 border border-yellow-400/50 active:scale-[0.98] text-yellow-300 font-bold text-xs shadow flex items-center justify-center gap-1.5 transition">
+                    <i class="fa-solid fa-book-open-reader text-sm"></i>
+                    <span>สแกนสมุด (AI)</span>
                 </button>
             </div>
             <div class="tab-bar max-w-7xl mx-auto px-3 sm:px-6 lg:px-8 flex items-center gap-1 sm:gap-2 overflow-x-auto py-1.5">
@@ -561,6 +569,9 @@
                 <div class="flex flex-wrap items-center gap-2 shrink-0">
                     <button type="button" onclick="openNewTicketModal()" class="px-3.5 py-2 rounded-xl bg-blue-500 hover:bg-blue-400 active:scale-95 text-white text-xs sm:text-sm font-semibold shadow flex items-center gap-1.5 transition">
                         <i class="fa-solid fa-plus"></i> รับเครื่องใหม่
+                    </button>
+                    <button type="button" onclick="openNotebookScanModal()" class="px-3.5 py-2 rounded-xl bg-yellow-400 hover:bg-yellow-300 active:scale-95 text-zinc-950 text-xs sm:text-sm font-bold shadow flex items-center gap-1.5 transition">
+                        <i class="fa-solid fa-book-open-reader"></i> สแกนสมุด
                     </button>
                     <button type="button" onclick="switchTab('tickets')" class="px-3.5 py-2 rounded-xl bg-white text-brand-900 hover:bg-blue-50 active:scale-95 text-xs sm:text-sm font-bold shadow flex items-center gap-1.5 transition">
                         <i class="fa-solid fa-clipboard-list"></i> ดูรายการ
@@ -887,10 +898,6 @@
                     </button>
                     <button type="button" id="btn-quick-reset-filters" onclick="resetAllTicketFilters()" class="hidden px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold items-center gap-1 whitespace-nowrap transition">
                         <i class="fa-solid fa-xmark"></i> ล้างตัวกรอง
-                    </button>
-                    <button type="button" onclick="openNotebookScanModal()" class="px-3.5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 active:scale-[0.98] text-zinc-950 text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm whitespace-nowrap transition shrink-0">
-                        <i class="fa-solid fa-book-open-reader"></i>
-                        <span>สแกนสมุดจด</span>
                     </button>
                     <button type="button" onclick="syncFromCloud(true)" title="ดึงข้อมูลล่าสุดจากคลาวด์" class="ml-auto px-3 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 shadow-sm text-slate-700 text-xs sm:text-sm whitespace-nowrap transition">
                         <i class="fa-solid fa-rotate"></i>
@@ -2560,6 +2567,7 @@
         const EXPENSES_KEY = 'dino_mobile_expenses_v1';
         const KB_KEY = 'dino_mobile_kb_v1';
         const KB_COLLECTION = 'dino_mobile_kb';
+        const TRASH_COLLECTION = 'dino_mobile_trash';
         const DELETED_KB_KEY = 'dino_mobile_deleted_kb_v1';
         const TRASH_KEY = 'dino_mobile_trash_v1';
         let trashItems = [];
@@ -3208,11 +3216,12 @@
                 return;
             }
             try {
-                const [snap, partSnap, expSnap, kbSnap] = await Promise.all([
+                const [snap, partSnap, expSnap, kbSnap, trashSnap] = await Promise.all([
                     db.collection(FIRESTORE_COLLECTION).get(),
                     db.collection(PARTS_COLLECTION).get(),
                     db.collection(EXPENSES_COLLECTION).get().catch(() => null),
-                    db.collection(KB_COLLECTION).get().catch(() => null)
+                    db.collection(KB_COLLECTION).get().catch(() => null),
+                    db.collection(TRASH_COLLECTION).get().catch(() => null)
                 ]);
                 const map = new Map(tickets.map(t => [t.id, t]));
                 const delMap = getDeletedSet(DELETED_TICKETS_KEY);
@@ -3276,6 +3285,16 @@
                     });
                     repairKB = Array.from(kbMap.values()).sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
                     saveKB();
+                }
+                if (trashSnap) {
+                    const cloudTrash = [];
+                    trashSnap.forEach(doc => {
+                        const entry = doc.data();
+                        if (entry && entry.trashId && entry.data) cloudTrash.push(entry);
+                    });
+                    trashItems = cloudTrash.sort((a, b) => (Number(b.deletedAt) || 0) - (Number(a.deletedAt) || 0)).slice(0, 100);
+                    saveTrash();
+                    if ($('trash-modal') && !$('trash-modal').classList.contains('hidden')) renderTrashList();
                 }
                 saveToStorage();
                 populatePartSelect();
@@ -7845,19 +7864,60 @@
             updateTrashBadge();
         }
 
+        function pushTrashToCloud(entry) {
+            if (!db || !entry || !entry.trashId) return;
+            let payload;
+            try { payload = JSON.parse(JSON.stringify(entry)); } catch (_) { return; }
+            const d = payload.data || {};
+            ['videos', 'postClaimVideos'].forEach(k => {
+                if (Array.isArray(d[k])) d[k] = d[k].filter(v => v && v.url);
+            });
+            // Keep trash doc comfortably below Firestore ~1 MB limit
+            while (JSON.stringify(payload).length > 900000 && ((d.photos || []).length || (d.postClaimPhotos || []).length || (typeof d.slipPhoto === 'string' && d.slipPhoto.startsWith('data:')))) {
+                if (typeof d.slipPhoto === 'string' && d.slipPhoto.startsWith('data:')) d.slipPhoto = '';
+                else if ((d.photos || []).length) d.photos.pop();
+                else if ((d.postClaimPhotos || []).length) d.postClaimPhotos.pop();
+                else break;
+            }
+            payload.data = d;
+            db.collection(TRASH_COLLECTION).doc(entry.trashId).set(payload).catch(() => {});
+        }
+
+        function deleteTrashFromCloud(trashId) {
+            if (!db || !trashId) return;
+            db.collection(TRASH_COLLECTION).doc(trashId).delete().catch(() => {});
+        }
+
+        async function syncTrashFromCloud() {
+            if (!db) return;
+            try {
+                const snap = await db.collection(TRASH_COLLECTION).get();
+                const cloudTrash = [];
+                snap.forEach(doc => {
+                    const entry = doc.data();
+                    if (entry && entry.trashId && entry.data) cloudTrash.push(entry);
+                });
+                trashItems = cloudTrash.sort((a, b) => (Number(b.deletedAt) || 0) - (Number(a.deletedAt) || 0)).slice(0, 100);
+                saveTrash();
+                renderTrashList();
+            } catch (_) {}
+        }
+
         function pushToTrash(type, data) {
             if (!data || !data.id) return;
             const trashId = `${type}_${data.id}_${Date.now()}`;
             let clone = {};
             try { clone = JSON.parse(JSON.stringify(data)); } catch (_) { clone = { ...data }; }
-            trashItems.unshift({
+            const entry = {
                 trashId,
                 type,
                 itemId: String(data.id),
                 deletedAt: Date.now(),
                 data: clone
-            });
+            };
+            trashItems.unshift(entry);
             saveTrash();
+            pushTrashToCloud(entry);
         }
 
         function updateTrashBadge() {
@@ -7871,6 +7931,7 @@
         function openTrashModal() {
             renderTrashList();
             $('trash-modal')?.classList.remove('hidden');
+            syncTrashFromCloud();
         }
 
         function closeTrashModal() {
@@ -8000,6 +8061,7 @@
             }
 
             trashItems.splice(idx, 1);
+            deleteTrashFromCloud(trashId);
             saveTrash();
             renderAll();
             renderTrashList();
@@ -8008,6 +8070,7 @@
         async function deleteTrashItemForever(trashId) {
             if (!await askBox('ลบรายการนี้ออกจากถังขยะถาวร? (จะกู้คืนไม่ได้อีก)')) return;
             trashItems = trashItems.filter(x => x.trashId !== trashId);
+            deleteTrashFromCloud(trashId);
             saveTrash();
             renderTrashList();
         }
@@ -8015,8 +8078,10 @@
         async function emptyTrashAll() {
             if (!trashItems.length) return;
             if (!await askBox(`ล้างถังขยะทั้งหมด ${trashItems.length} รายการถาวร? (จะกู้คืนไม่ได้อีก)`)) return;
+            const ids = trashItems.map(x => x.trashId).filter(Boolean);
             trashItems = [];
             saveTrash();
+            ids.forEach(id => deleteTrashFromCloud(id));
             renderTrashList();
             showToast('ล้างถังขยะเรียบร้อยแล้ว');
         }
