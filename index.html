@@ -3229,12 +3229,23 @@
                 ]);
                 const map = new Map(tickets.map(t => [t.id, t]));
                 const delMap = getDeletedSet(DELETED_TICKETS_KEY);
+                let delMapChanged = false;
 
                 snap.forEach(doc => {
                     const c = doc.data();
                     if (!c || !c.id) return;
                     if (c.deleted) { map.delete(c.id); return; }
-                    if (delMap[c.id]) { deleteTicketFromCloud(c.id); return; }
+                    if (delMap[c.id]) {
+                        const delTs = Number(delMap[c.id]) || 0;
+                        const cloudTs = Number(c.updatedAt) || 0;
+                        if (cloudTs > delTs) {
+                            delete delMap[c.id];
+                            delMapChanged = true;
+                        } else {
+                            deleteTicketFromCloud(c.id);
+                            return;
+                        }
+                    }
                     const local = map.get(c.id);
                     if (local && local.dirty && (local.updatedAt || 0) >= (c.updatedAt || 0)) return;
                     const merged = { ...local, ...c, dirty: false };
@@ -3248,14 +3259,29 @@
                     map.set(c.id, merged);
                 });
 
+                if (delMapChanged) localStorage.setItem(DELETED_TICKETS_KEY, JSON.stringify(delMap));
                 tickets = Array.from(map.values()).sort((a, b) => String(b.dateReceived || '').localeCompare(String(a.dateReceived || '')));
                 tickets.filter(t => t.dirty).forEach(pushTicketToCloud);
 
                 if (!partSnap.empty) {
                     const deletedParts = getDeletedSet(DELETED_PARTS_KEY);
+                    let partsDelChanged = false;
                     parts = partSnap.docs
                         .map(d => ({ ...d.data(), id: d.data().id || d.id }))
-                        .filter(p => p && !deletedParts.has(String(p.id)));
+                        .filter(p => {
+                            if (!p) return false;
+                            const pid = String(p.id);
+                            if (deletedParts.has(pid)) {
+                                if (p.restoredAt) {
+                                    deletedParts.delete(pid);
+                                    partsDelChanged = true;
+                                    return true;
+                                }
+                                return false;
+                            }
+                            return true;
+                        });
+                    if (partsDelChanged) localStorage.setItem(DELETED_PARTS_KEY, JSON.stringify(Array.from(deletedParts)));
                     normalizePartsIds();
                     savePartsToStorage();
                 }
@@ -3268,6 +3294,7 @@
                 if (kbSnap) {
                     const kbMap = new Map(repairKB.map(k => [k.id, k]));
                     const deletedKB = getDeletedKBSet();
+                    let kbDelChanged = false;
                     const remoteIds = new Set();
                     kbSnap.forEach(doc => {
                         const c = doc.data();
@@ -3275,7 +3302,17 @@
                         const id = c.id || doc.id;
                         remoteIds.add(id);
                         if (String(id).startsWith('KB-SAMPLE-')) { deleteKBCaseFromCloud(id); return; }
-                        if (deletedKB[id]) { deleteKBCaseFromCloud(id); return; }
+                        if (deletedKB[id]) {
+                            const delTs = Number(deletedKB[id]) || 0;
+                            const cloudTs = Number(c.updatedAt) || 0;
+                            if (cloudTs > delTs) {
+                                delete deletedKB[id];
+                                kbDelChanged = true;
+                            } else {
+                                deleteKBCaseFromCloud(id);
+                                return;
+                            }
+                        }
                         const local = kbMap.get(id);
                         if (!local || (Number(c.updatedAt) || 0) >= (Number(local.updatedAt) || 0)) {
                             kbMap.set(id, { ...c, id });
@@ -3287,6 +3324,7 @@
                             syncKBCaseToCloud(k);
                         }
                     });
+                    if (kbDelChanged) localStorage.setItem(DELETED_KB_KEY, JSON.stringify(deletedKB));
                     repairKB = Array.from(kbMap.values()).sort((a, b) => (Number(b.updatedAt) || 0) - (Number(a.updatedAt) || 0));
                     saveKB();
                 }
@@ -8106,6 +8144,8 @@
                 syncKBCaseToCloud(item);
                 showToast(`กู้คืนเคสคลังอาการ "${item.model || item.id}" เรียบร้อย`);
             } else if (entry.type === 'part') {
+                item.updatedAt = Date.now();
+                item.restoredAt = Date.now();
                 unmarkDeletedKey(DELETED_PARTS_KEY, item.id);
                 const exists = parts.findIndex(p => String(p.id) === String(item.id));
                 if (exists >= 0) parts[exists] = item;
