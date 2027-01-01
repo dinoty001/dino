@@ -1168,8 +1168,11 @@
             </div>
 
             <div id="fs-parts" class="space-y-1.5">
-                <div class="flex items-center justify-between gap-2 px-1.5 py-0.5">
-                    <span class="text-[11px] font-semibold text-slate-600">รายการอะไหล่</span>
+                <div class="flex flex-wrap items-center justify-between gap-2 px-1.5 py-0.5">
+                    <div class="relative flex-1 min-w-[180px] max-w-xs">
+                        <i class="fa-solid fa-magnifying-glass absolute left-2.5 top-1/2 -translate-y-1/2 text-slate-400 text-[11px]"></i>
+                        <input type="text" id="parts-search-input" oninput="renderPartsTab()" placeholder="ค้นหาชื่ออะไหล่ / ร้าน / ตำแหน่ง เช่น A1" class="w-full pl-7 pr-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:ring-2 focus:ring-yellow-400">
+                    </div>
                     <div class="inline-flex items-center gap-1.5 shrink-0">
                         <div class="inline-flex rounded-md border border-slate-300 bg-white p-0.5 shrink-0" role="group" aria-label="รูปแบบการแสดงผล">
                             <button type="button" data-view-mode="card" onclick="setListViewMode('card')" title="แบบการ์ด" class="view-mode-btn px-2 py-1 rounded text-[11px] font-semibold flex items-center gap-1 transition">
@@ -1194,6 +1197,7 @@
                                     <input type="checkbox" id="select-all-parts" onchange="toggleSelectAllParts(this.checked)" title="เลือกทั้งหมด" class="rounded cursor-pointer">
                                 </th>
                                 <th class="py-3 px-4">ชื่ออะไหล่ / รุ่น</th>
+                                <th class="py-3 px-4">ตำแหน่งเก็บ</th>
                                 <th class="py-3 px-4">ร้านที่ขาย</th>
                                 <th class="owner-only py-3 px-4 text-right">ต้นทุน (฿)</th>
                                 <th class="py-3 px-4 text-center">คงเหลือ</th>
@@ -2333,10 +2337,17 @@
                 <label class="block text-xs font-medium text-slate-600 mb-1">ชื่ออะไหล่ / รุ่น *</label>
                 <input type="text" id="part-name" required placeholder="เช่น จอ iPhone 13 Pro แท้" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
             </div>
-            <div>
-                <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อร้านที่ขาย (ผู้ขาย/ซัพพลายเออร์)</label>
-                <input type="text" id="part-shop" list="part-shops-list" placeholder="เช่น ร้านเสือป่าอะไหล่, Shopee, MBK" autocomplete="off" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
-                <datalist id="part-shops-list"></datalist>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">ตำแหน่งเก็บ (ลิ้นชัก / กล่อง)</label>
+                    <input type="text" id="part-location" list="part-locations-list" placeholder="เช่น A1, ลิ้นชักจอ 2" autocomplete="off" class="w-full px-3 py-2 rounded-lg border border-indigo-300 bg-indigo-50/40 text-sm font-semibold">
+                    <datalist id="part-locations-list"></datalist>
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-slate-600 mb-1">ชื่อร้านที่ขาย (ซัพพลายเออร์)</label>
+                    <input type="text" id="part-shop" list="part-shops-list" placeholder="เช่น เสือป่า, Shopee" autocomplete="off" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm">
+                    <datalist id="part-shops-list"></datalist>
+                </div>
             </div>
             <div class="grid grid-cols-2 gap-3">
                 <div>
@@ -5158,10 +5169,19 @@
             }
         }
 
+        function populatePartLocationsList() {
+            const dl = $('part-locations-list');
+            if (!dl) return;
+            const locs = Array.from(new Set(parts.map(p => (p.location || '').trim()).filter(Boolean))).sort();
+            dl.innerHTML = locs.map(l => `<option value="${esc(l)}"></option>`).join('');
+        }
+
         function openPartModal(partId = null) {
             const p = partId ? parts.find(x => x.id === partId) : null;
+            populatePartLocationsList();
             $('part-id').value = p ? p.id : '';
             $('part-name').value = p ? p.name : '';
+            if ($('part-location')) $('part-location').value = p ? (p.location || '') : '';
             $('part-shop').value = p ? (p.shop || '') : '';
             $('part-cost').value = p ? p.cost : '';
             $('part-qty').value = p ? p.qty : '';
@@ -5178,9 +5198,11 @@
             const item = {
                 id,
                 name: $('part-name').value.trim(),
+                location: ($('part-location')?.value || '').trim(),
                 shop: $('part-shop').value.trim(),
                 cost: Number($('part-cost').value) || 0,
-                qty: Number($('part-qty').value) || 0
+                qty: Number($('part-qty').value) || 0,
+                updatedAt: Date.now()
             };
             const idx = parts.findIndex(x => x.id === id);
             if (idx >= 0) parts[idx] = item;
@@ -5284,8 +5306,13 @@
             const validIds = new Set(parts.map(p => String(p.id)));
             selectedPartIds = new Set(Array.from(selectedPartIds).filter(id => validIds.has(id)));
 
+            const qPart = ($('parts-search-input')?.value || '').trim().toLowerCase();
+            const filteredParts = qPart
+                ? parts.filter(p => `${p.name || ''} ${p.location || ''} ${p.shop || ''}`.toLowerCase().includes(qPart))
+                : parts;
+
             const tbody = $('parts-tbody');
-            tbody.innerHTML = parts.map(p => {
+            tbody.innerHTML = filteredParts.map(p => {
                 const qty = Number(p.qty) || 0;
                 const badge = qty <= 0
                     ? { cls: 'bg-rose-600 text-white', label: 'หมดสต็อก (0)', low: true }
@@ -5298,13 +5325,14 @@
                             <input type="checkbox" class="part-select-cb rounded cursor-pointer" data-part-id="${esc(p.id)}" ${selectedPartIds.has(String(p.id)) ? 'checked' : ''}>
                         </td>
                         <td class="py-3 px-4 font-medium">${esc(p.name)}</td>
+                        <td class="py-3 px-4 text-xs">${p.location ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 font-bold"><i class="fa-solid fa-location-dot text-[10px]"></i>${esc(p.location)}</span>` : '<span class="text-slate-400">-</span>'}</td>
                         <td class="py-3 px-4 text-slate-600 text-xs">${p.shop ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">${esc(p.shop)}</span>` : '<span class="text-slate-400">-</span>'}</td>
                         <td class="owner-only py-3 px-4 text-right text-rose-600 font-medium">฿${Number(p.cost || 0).toLocaleString()}</td>
                         <td class="py-3 px-4 text-center">
                             <div class="inline-flex items-center gap-1">
-                                <button type="button" onclick="adjustPartStock('${esc(p.id)}', -1)" title="ลด 1" class="owner-only w-6 h-6 rounded-md bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-700 font-bold text-xs flex items-center justify-center transition">−</button>
+                                <button type="button" onclick="quickAdjustPartStock('${esc(p.id)}', -1)" title="ลด 1" class="owner-only w-6 h-6 rounded-md bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-700 font-bold text-xs flex items-center justify-center transition">−</button>
                                 <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badge.cls}">${badge.label}</span>
-                                <button type="button" onclick="adjustPartStock('${esc(p.id)}', 1)" title="เพิ่ม 1" class="owner-only w-6 h-6 rounded-md bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 font-bold text-xs flex items-center justify-center transition">+</button>
+                                <button type="button" onclick="quickAdjustPartStock('${esc(p.id)}', 1)" title="เพิ่ม 1" class="owner-only w-6 h-6 rounded-md bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 font-bold text-xs flex items-center justify-center transition">+</button>
                             </div>
                         </td>
                         <td class="owner-only py-3 px-4 text-center whitespace-nowrap">
@@ -5317,7 +5345,7 @@
 
             const pCards = $('parts-cards');
             if (pCards) {
-                pCards.innerHTML = parts.length ? parts.map(p => {
+                pCards.innerHTML = filteredParts.length ? filteredParts.map(p => {
                     const qty = Number(p.qty) || 0;
                     const badge = qty <= 0
                         ? { cls: 'bg-rose-600 text-white', label: 'หมดสต็อก (0)', low: true }
@@ -5331,16 +5359,19 @@
                                     <input type="checkbox" class="part-select-cb mt-0.5 rounded cursor-pointer shrink-0" data-part-id="${esc(p.id)}" ${selectedPartIds.has(String(p.id)) ? 'checked' : ''}>
                                     <div class="min-w-0">
                                         <div class="font-bold text-slate-800 text-sm leading-snug">${esc(p.name)}</div>
-                                        ${p.shop ? `<span class="inline-block mt-1 px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]">${esc(p.shop)}</span>` : ''}
+                                        <div class="flex flex-wrap items-center gap-1 mt-1">
+                                            ${p.location ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200 text-[11px] font-bold"><i class="fa-solid fa-location-dot text-[10px]"></i>${esc(p.location)}</span>` : ''}
+                                            ${p.shop ? `<span class="inline-block px-2 py-0.5 rounded bg-slate-100 text-slate-600 text-[11px]">${esc(p.shop)}</span>` : ''}
+                                        </div>
                                     </div>
                                 </label>
                                 <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${badge.cls}">${badge.label}</span>
                             </div>
                             <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
                                 <div class="owner-only inline-flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg p-0.5">
-                                    <button type="button" onclick="adjustPartStock('${esc(p.id)}', -1)" title="เบิกออก 1 ชิ้น" class="w-8 h-7 rounded-md bg-white hover:bg-rose-100 text-slate-800 hover:text-rose-700 font-extrabold text-sm shadow-sm active:scale-95 transition">−</button>
+                                    <button type="button" onclick="quickAdjustPartStock('${esc(p.id)}', -1)" title="เบิกออก 1 ชิ้น" class="w-8 h-7 rounded-md bg-white hover:bg-rose-100 text-slate-800 hover:text-rose-700 font-extrabold text-sm shadow-sm active:scale-95 transition">−</button>
                                     <span class="px-2 text-xs font-bold tabular-nums text-slate-800">${qty}</span>
-                                    <button type="button" onclick="adjustPartStock('${esc(p.id)}', 1)" title="รับเข้า 1 ชิ้น" class="w-8 h-7 rounded-md bg-white hover:bg-emerald-100 text-slate-800 hover:text-emerald-700 font-extrabold text-sm shadow-sm active:scale-95 transition">+</button>
+                                    <button type="button" onclick="quickAdjustPartStock('${esc(p.id)}', 1)" title="รับเข้า 1 ชิ้น" class="w-8 h-7 rounded-md bg-white hover:bg-emerald-100 text-slate-800 hover:text-emerald-700 font-extrabold text-sm shadow-sm active:scale-95 transition">+</button>
                                 </div>
                                 <div class="owner-only text-xs text-slate-500">ทุน <span class="font-bold text-rose-600 text-sm">฿${Number(p.cost || 0).toLocaleString()}</span></div>
                                 <div class="owner-only flex items-center gap-1 ml-auto">
@@ -8885,7 +8916,7 @@
 
 
         // ==================== FAST PARTS STOCK (+1/-1, COPY ORDER, AI BILL SCAN) ====================
-        function adjustPartStock(partId, delta) {
+        function quickAdjustPartStock(partId, delta) {
             const p = parts.find(x => String(x.id) === String(partId));
             if (!p) return;
             const next = Math.max(0, (Number(p.qty) || 0) + Number(delta || 0));
@@ -9068,7 +9099,7 @@
         }
 
         function addBlankPartScanRow() {
-            psParsedRows.push({ checked: true, name: '', shop: '', qty: 1, cost: 0 });
+            psParsedRows.push({ checked: true, name: '', location: '', shop: '', qty: 1, cost: 0 });
             renderPartScanRows();
             $('ps-results-wrap')?.classList.remove('hidden');
         }
@@ -9109,10 +9140,16 @@
                                 <input type="number" min="0" value="${r.cost || ''}" oninput="setPSRowField(${i}, 'cost', Math.max(0, Number(this.value) || 0))" placeholder="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-bold tabular-nums">
                             </label>
                         </div>
-                        <label class="block space-y-1">
-                            <span class="block text-[11px] font-semibold text-slate-600">ร้านส่ง / หมายเหตุ</span>
-                            <input type="text" value="${esc(r.shop || '')}" oninput="setPSRowField(${i}, 'shop', this.value)" placeholder="ชื่อร้านส่งอะไหล่ (ถ้ามี)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white/90 text-[11px]">
-                        </label>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                            <label class="block space-y-1">
+                                <span class="block text-[11px] font-semibold text-slate-600">ตำแหน่งเก็บ (ลิ้นชัก / กล่อง)</span>
+                                <input type="text" value="${esc(r.location || (ex && ex.location) || '')}" oninput="setPSRowField(${i}, 'location', this.value)" placeholder="เช่น A1, กล่องแบต B2" class="w-full px-2.5 py-1.5 rounded-lg border border-indigo-200 bg-indigo-50/40 text-[11px] font-semibold">
+                            </label>
+                            <label class="block space-y-1">
+                                <span class="block text-[11px] font-semibold text-slate-600">ร้านส่ง / หมายเหตุ</span>
+                                <input type="text" value="${esc(r.shop || '')}" oninput="setPSRowField(${i}, 'shop', this.value)" placeholder="ชื่อร้านส่งอะไหล่ (ถ้ามี)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white/90 text-[11px]">
+                            </label>
+                        </div>
                     </div>
                 `;
             }).join('');
@@ -9139,11 +9176,13 @@
                 const qty = Math.max(1, Number(r.qty) || 1);
                 const cost = Math.max(0, Number(r.cost) || 0);
                 const shop = (r.shop || '').trim();
+                const location = (r.location || '').trim();
                 const ex = findExistingPartByName(name);
                 if (ex) {
                     ex.qty = (Number(ex.qty) || 0) + qty;
                     if (cost > 0) ex.cost = cost;
                     if (shop && !ex.shop) ex.shop = shop;
+                    if (location) ex.location = location;
                     ex.updatedAt = Date.now() + idx;
                     if (db) db.collection(PARTS_COLLECTION).doc(String(ex.id)).set({ ...ex, id: String(ex.id) }, { merge: true }).catch(() => {});
                     addedCount++;
@@ -9151,6 +9190,7 @@
                     const newPart = {
                         id: 'PT-' + Date.now().toString(36).toUpperCase() + '-' + idx,
                         name,
+                        location,
                         shop,
                         cost,
                         qty,
@@ -9182,7 +9222,7 @@
             openNewTicketModal, closeTicketModal, editTicket, saveTicket, applyPartCost,
             calcProfitPreview, clearPattern, toggleClaimFields, handleImageUpload,
             handleVideoUpload, toggleVideoRecorder, startRecordingVideo, stopRecordingVideo,
-            closeVideoRecorder, closeDetailModal, viewTicketDetail, deleteTicket, startWarrantyClaimForTicket, deliverClaimAndStartWarranty, addExpense, deleteExpense, openPromptPayModal, closePromptPayModal, handleSlipUpload, confirmTicketPaid, downloadReceiptPNG, openLightbox, renderKBTab, setKBCategory, clearKBSearch, openKBModal, openKBModalFromTicket, closeKBModal, saveKBCase, deleteKBCase, applyKBToNewTicket, updateTicketKBHint, fillTicketFromKBHint, handleKBImageUpload, removeKBPhoto, renderKBPhotoPreviews, openKBDetailModal, closeKBDetailModal, openAIDiagModal, openAIDiagFromSearch, closeAIDiagModal, toggleAIApiSettings, saveAIApiKey, clearAIApiKey, runAIDiagnosis, saveAIDiagnosisToKB, handleAISchematicUpload, removeAISchematicPhoto, toggleSelectKB, toggleSelectAllKB, clearSelectedKB, deleteSelectedKB, openTrashModal, closeTrashModal, setTrashFilter, restoreTrashItem, deleteTrashItemForever, emptyTrashAll, openRemoteCamModal, closeRemoteCamModal, handleRemoteCamUpload, exitRemoteCamMobile, hideToast, resetAndRefreshApp, openNotebookScanModal, closeNotebookScanModal, saveNBApiKey, toggleNBKeyBox, clearNBApiKey, handleNotebookImageSelect, analyzeNotebookPhoto, addBlankNotebookRow, renderNotebookRows, toggleNBRow, removeNBRow, setNBRowField, createTicketsFromNotebook, adjustPartStock, copyLowStockOrderList, openPartScanModal, closePartScanModal, handlePartBillImageSelect, analyzePartBillPhoto, togglePSRow, removePSRow, setPSRowField, addBlankPartScanRow, applyPartScanToStock
+            closeVideoRecorder, closeDetailModal, viewTicketDetail, deleteTicket, startWarrantyClaimForTicket, deliverClaimAndStartWarranty, addExpense, deleteExpense, openPromptPayModal, closePromptPayModal, handleSlipUpload, confirmTicketPaid, downloadReceiptPNG, openLightbox, renderKBTab, setKBCategory, clearKBSearch, openKBModal, openKBModalFromTicket, closeKBModal, saveKBCase, deleteKBCase, applyKBToNewTicket, updateTicketKBHint, fillTicketFromKBHint, handleKBImageUpload, removeKBPhoto, renderKBPhotoPreviews, openKBDetailModal, closeKBDetailModal, openAIDiagModal, openAIDiagFromSearch, closeAIDiagModal, toggleAIApiSettings, saveAIApiKey, clearAIApiKey, runAIDiagnosis, saveAIDiagnosisToKB, handleAISchematicUpload, removeAISchematicPhoto, toggleSelectKB, toggleSelectAllKB, clearSelectedKB, deleteSelectedKB, openTrashModal, closeTrashModal, setTrashFilter, restoreTrashItem, deleteTrashItemForever, emptyTrashAll, openRemoteCamModal, closeRemoteCamModal, handleRemoteCamUpload, exitRemoteCamMobile, hideToast, resetAndRefreshApp, openNotebookScanModal, closeNotebookScanModal, saveNBApiKey, toggleNBKeyBox, clearNBApiKey, handleNotebookImageSelect, analyzeNotebookPhoto, addBlankNotebookRow, renderNotebookRows, toggleNBRow, removeNBRow, setNBRowField, createTicketsFromNotebook, quickAdjustPartStock, copyLowStockOrderList, openPartScanModal, closePartScanModal, handlePartBillImageSelect, analyzePartBillPhoto, togglePSRow, removePSRow, setPSRowField, addBlankPartScanRow, applyPartScanToStock
         });
 
         // ==================== INIT ====================
