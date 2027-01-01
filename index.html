@@ -448,6 +448,10 @@
                         <span id="cloud-dot" class="w-2.5 h-2.5 rounded-full bg-amber-400"></span>
                         <span id="cloud-label" class="hidden sm:inline">คลาวด์: กำลังเชื่อม...</span>
                     </button>
+                    <button type="button" id="btn-hard-refresh" onclick="resetAndRefreshApp()" title="รีเซ็ตแคชโปรแกรมและเชื่อมต่อคลาวด์ใหม่ (ข้อมูลไม่หาย)" class="bg-white/10 hover:bg-white/20 active:scale-95 text-yellow-300 px-2.5 py-2 rounded-xl text-xs font-semibold transition flex items-center gap-1.5 whitespace-nowrap">
+                        <i id="hard-refresh-icon" class="fa-solid fa-rotate"></i>
+                        <span class="hidden lg:inline">รีเฟรช/คลาวด์</span>
+                    </button>
                     <button onclick="exportData()" title="สำรองข้อมูล (Export JSON)" class="owner-only bg-white/10 hover:bg-white/20 active:scale-95 text-white px-2.5 py-2 rounded-xl text-xs sm:text-sm font-medium transition flex items-center gap-1.5 whitespace-nowrap">
                         <i class="fa-solid fa-download"></i>
                         <span class="hidden lg:inline">สำรองข้อมูล</span>
@@ -3306,6 +3310,59 @@
             } catch (_) {
                 setCloudStatus(false, 'คลาวด์: อ่านข้อมูลไม่ได้');
                 if (showMsg) showToast('ดึงข้อมูลจากคลาวด์ไม่ได้ (ตรวจสอบการเข้าสู่ระบบ/สิทธิ์)', 'error');
+            }
+        }
+
+        async function resetAndRefreshApp() {
+            const btn = $('btn-hard-refresh');
+            const icon = $('hard-refresh-icon');
+            if (btn) btn.disabled = true;
+            if (icon) icon.classList.add('fa-spin');
+            showToast('กำลังรีเฟรชโปรแกรมและเชื่อมต่อคลาวด์ใหม่...');
+            try {
+                if (typeof saveToStorage === 'function') saveToStorage();
+                if (typeof saveKB === 'function') saveKB();
+                if (typeof saveTrash === 'function') saveTrash();
+
+                if (!navigator.onLine) {
+                    showToast('ไม่มีอินเทอร์เน็ต — ยังไม่สามารถอัปเดตเวอร์ชันหรือซิงค์คลาวด์ได้', 'error');
+                    return;
+                }
+
+                // Clear PWA caches & update service worker so latest GitHub Pages index.html loads immediately
+                if ('caches' in window) {
+                    try {
+                        const keys = await caches.keys();
+                        await Promise.all(keys.map(k => caches.delete(k)));
+                    } catch (_) {}
+                }
+                if ('serviceWorker' in navigator) {
+                    try {
+                        const regs = await navigator.serviceWorker.getRegistrations();
+                        await Promise.all(regs.map(r => r.unregister()));
+                    } catch (_) {}
+                }
+
+                // Reconnect cloud & pull latest data if not reloading web URL
+                if (!/^https?:$/.test(location.protocol)) {
+                    if (typeof initFirebase === 'function') await initFirebase();
+                    if (db && typeof syncFromCloud === 'function') await syncFromCloud(true);
+                    showToast('เชื่อมต่อคลาวด์และซิงค์ข้อมูลใหม่เรียบร้อย');
+                    return;
+                }
+
+                if (db && typeof syncFromCloud === 'function') {
+                    await syncFromCloud(false).catch(() => {});
+                }
+                // Hard reload cleanly with cache-busting query param (preserves localStorage & auth)
+                setTimeout(() => {
+                    location.replace(`${location.origin}${location.pathname}?r=${Date.now()}`);
+                }, 250);
+            } finally {
+                setTimeout(() => {
+                    if (btn) btn.disabled = false;
+                    if (icon) icon.classList.remove('fa-spin');
+                }, 1500);
             }
         }
 
@@ -8669,7 +8726,7 @@
             openNewTicketModal, closeTicketModal, editTicket, saveTicket, applyPartCost,
             calcProfitPreview, clearPattern, toggleClaimFields, handleImageUpload,
             handleVideoUpload, toggleVideoRecorder, startRecordingVideo, stopRecordingVideo,
-            closeVideoRecorder, closeDetailModal, viewTicketDetail, deleteTicket, startWarrantyClaimForTicket, deliverClaimAndStartWarranty, addExpense, deleteExpense, openPromptPayModal, closePromptPayModal, handleSlipUpload, confirmTicketPaid, downloadReceiptPNG, openLightbox, renderKBTab, setKBCategory, clearKBSearch, openKBModal, openKBModalFromTicket, closeKBModal, saveKBCase, deleteKBCase, applyKBToNewTicket, updateTicketKBHint, fillTicketFromKBHint, handleKBImageUpload, removeKBPhoto, renderKBPhotoPreviews, openKBDetailModal, closeKBDetailModal, openAIDiagModal, openAIDiagFromSearch, closeAIDiagModal, toggleAIApiSettings, saveAIApiKey, clearAIApiKey, runAIDiagnosis, saveAIDiagnosisToKB, handleAISchematicUpload, removeAISchematicPhoto, toggleSelectKB, toggleSelectAllKB, clearSelectedKB, deleteSelectedKB, openTrashModal, closeTrashModal, setTrashFilter, restoreTrashItem, deleteTrashItemForever, emptyTrashAll, openRemoteCamModal, closeRemoteCamModal, handleRemoteCamUpload, exitRemoteCamMobile, hideToast, openNotebookScanModal, closeNotebookScanModal, saveNBApiKey, toggleNBKeyBox, clearNBApiKey, handleNotebookImageSelect, analyzeNotebookPhoto, addBlankNotebookRow, renderNotebookRows, toggleNBRow, removeNBRow, setNBRowField, createTicketsFromNotebook
+            closeVideoRecorder, closeDetailModal, viewTicketDetail, deleteTicket, startWarrantyClaimForTicket, deliverClaimAndStartWarranty, addExpense, deleteExpense, openPromptPayModal, closePromptPayModal, handleSlipUpload, confirmTicketPaid, downloadReceiptPNG, openLightbox, renderKBTab, setKBCategory, clearKBSearch, openKBModal, openKBModalFromTicket, closeKBModal, saveKBCase, deleteKBCase, applyKBToNewTicket, updateTicketKBHint, fillTicketFromKBHint, handleKBImageUpload, removeKBPhoto, renderKBPhotoPreviews, openKBDetailModal, closeKBDetailModal, openAIDiagModal, openAIDiagFromSearch, closeAIDiagModal, toggleAIApiSettings, saveAIApiKey, clearAIApiKey, runAIDiagnosis, saveAIDiagnosisToKB, handleAISchematicUpload, removeAISchematicPhoto, toggleSelectKB, toggleSelectAllKB, clearSelectedKB, deleteSelectedKB, openTrashModal, closeTrashModal, setTrashFilter, restoreTrashItem, deleteTrashItemForever, emptyTrashAll, openRemoteCamModal, closeRemoteCamModal, handleRemoteCamUpload, exitRemoteCamMobile, hideToast, resetAndRefreshApp, openNotebookScanModal, closeNotebookScanModal, saveNBApiKey, toggleNBKeyBox, clearNBApiKey, handleNotebookImageSelect, analyzeNotebookPhoto, addBlankNotebookRow, renderNotebookRows, toggleNBRow, removeNBRow, setNBRowField, createTicketsFromNotebook
         });
 
         // ==================== INIT ====================
@@ -8681,6 +8738,10 @@
             loadKB();
             loadTrash();
             checkRemoteCamMobileMode();
+            try {
+                const _p = new URLSearchParams(location.search);
+                if (_p.has('r') && !_p.has('rc')) window.history.replaceState({}, document.title, location.origin + location.pathname);
+            } catch (_) {}
             populateTechnicianList();
             initPatternCanvas();
             initThaiDatePicker('date-received', 'date-received-picker');
