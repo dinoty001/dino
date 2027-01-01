@@ -7,9 +7,11 @@
     <meta name="apple-mobile-web-app-title" content="ไดโนโมบาย">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <meta name="theme-color" content="#1e3a8a">
-    <link rel="manifest" href="./manifest.json">
-    <link rel="icon" type="image/png" href="./icon-192.png">
-    <link rel="apple-touch-icon" href="./icon-192.png">
+    <link rel="manifest" href="./manifest.json?v=2">
+    <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png?v=2">
+    <link rel="apple-touch-icon" sizes="192x192" href="icon-192.png?v=2">
+    <link rel="apple-touch-icon-precomposed" sizes="192x192" href="icon-192.png?v=2">
+    <link rel="apple-touch-icon" sizes="512x512" href="icon-512.png?v=2">
     <title>ไดโนโมบาย (Dino Mobile) v7.14 - ระบบรับงานซ่อมมือถือ</title>
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
@@ -1250,9 +1252,7 @@
                         </button>
                     </div>
                 </div>
-                <div class="list-cards-wrap">
-                    <div id="kb-cards-grid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5"></div>
-                </div>
+                <div id="kb-cards-grid" class="list-cards-wrap"></div>
                 <div id="kb-table-wrap" class="list-table-wrap bg-white rounded-xl shadow-sm border border-slate-200 overflow-hidden">
                     <div class="overflow-x-auto px-2 pb-2">
                         <table class="w-full text-left">
@@ -4191,9 +4191,34 @@
             const grid = $('warranty-grid');
             const tbody = $('warranty-tbody');
             const empty = $('warranty-empty');
-            const list = getActiveTickets()
+            // Deduplicate: keep only the latest delivered ticket per ticket ID / warranty claim chain
+            const rawWarranty = getActiveTickets()
+                .filter(t => Number(t.warrantyDays) > 0 && t.dateDelivered);
+            const seenIds = new Set();
+            const uniqueById = rawWarranty.filter(t => {
+                if (!t.id || seenIds.has(t.id)) return false;
+                seenIds.add(t.id);
+                return true;
+            });
+            const chainMap = new Map();
+            uniqueById.forEach(t => {
+                // Follow claimRefTicketId back to root warranty chain if present
+                const rootKey = (t.claimRefTicketId && t.claimRefTicketId.trim())
+                    ? t.claimRefTicketId.trim()
+                    : t.id;
+                const prev = chainMap.get(rootKey);
+                if (!prev) {
+                    chainMap.set(rootKey, t);
+                } else {
+                    const tTime = String(t.dateDelivered || '') + '_' + String(t.updatedAt || 0);
+                    const pTime = String(prev.dateDelivered || '') + '_' + String(prev.updatedAt || 0);
+                    if (tTime >= pTime) chainMap.set(rootKey, t);
+                }
+            });
+            const list = Array.from(chainMap.values())
+                .sort((a, b) => String(b.dateDelivered || '').localeCompare(String(a.dateDelivered || '')))
                 .map(t => ({ t, w: getWarrantyInfo(t) }))
-                .filter(item => Number(item.t.warrantyDays) > 0 && item.t.dateDelivered && (filter === 'ALL' || item.w.status === filter));
+                .filter(item => filter === 'ALL' || item.w.status === filter);
 
             if (!list.length) {
                 grid.innerHTML = '';
