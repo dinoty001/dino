@@ -894,6 +894,10 @@
                     <button type="button" id="btn-quick-reset-filters" onclick="resetAllTicketFilters()" class="hidden px-3 py-2.5 rounded-xl bg-rose-50 hover:bg-rose-100 border border-rose-200 text-rose-700 text-xs font-semibold items-center gap-1 whitespace-nowrap transition">
                         <i class="fa-solid fa-xmark"></i> ล้างตัวกรอง
                     </button>
+                    <button type="button" onclick="openNotebookScanModal()" class="px-3.5 py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 active:scale-[0.98] text-zinc-950 text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm whitespace-nowrap transition shrink-0">
+                        <i class="fa-solid fa-book-open-reader"></i>
+                        <span>สแกนสมุดจด</span>
+                    </button>
                     <button type="button" onclick="syncFromCloud(true)" title="ดึงข้อมูลล่าสุดจากคลาวด์" class="ml-auto px-3 py-2.5 rounded-xl bg-white border border-slate-300 hover:bg-slate-50 shadow-sm text-slate-700 text-xs sm:text-sm whitespace-nowrap transition">
                         <i class="fa-solid fa-rotate"></i>
                     </button>
@@ -2014,7 +2018,7 @@
     </div>
 
     <!-- ==================== MODAL: REMOTE CAMERA QR (DESKTOP -> PHONE) ==================== -->
-    <div id="remote-cam-modal" class="fixed inset-0 z-[78] hidden overflow-y-auto no-print">
+    <div id="remote-cam-modal" class="fixed inset-0 z-[85] hidden overflow-y-auto no-print">
         <div class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm" onclick="closeRemoteCamModal()"></div>
         <div class="relative min-h-screen flex items-center justify-center p-4">
             <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-md overflow-hidden">
@@ -2023,7 +2027,7 @@
                         <h3 class="text-base font-bold text-yellow-400 flex items-center gap-2">
                             <i class="fa-solid fa-mobile-screen"></i> สแกน QR ถ่ายรูปจากมือถือ
                         </h3>
-                        <p class="text-[11px] text-zinc-300 mt-0.5">ใช้ iPhone หรือมือถือสแกน รูปจะเด้งเข้างานซ่อมนี้อัตโนมัติ</p>
+                        <p id="rc-subtitle" class="text-[11px] text-zinc-300 mt-0.5">ใช้ iPhone หรือมือถือสแกน รูปจะเด้งเข้างานซ่อมนี้อัตโนมัติ</p>
                     </div>
                     <button type="button" onclick="closeRemoteCamModal()" class="text-zinc-300 hover:text-yellow-300 text-xl transition">
                         <i class="fa-solid fa-xmark"></i>
@@ -2041,7 +2045,7 @@
                     <div class="text-[11px] text-slate-500 leading-relaxed">
                         <i class="fa-solid fa-circle-info mr-1 text-slate-400"></i>ต้องเชื่อมต่อ <strong>Firebase Firestore</strong> และอนุญาตสิทธิ์ collection <code>dino_mobile_remote_cam</code>
                     </div>
-                    <button type="button" onclick="closeRemoteCamModal()" class="w-full py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 font-bold text-sm shadow transition">
+                    <button type="button" id="rc-done-btn" onclick="closeRemoteCamModal()" class="w-full py-2.5 rounded-xl bg-yellow-400 hover:bg-yellow-300 text-zinc-950 font-bold text-sm shadow transition">
                         เสร็จสิ้น / ใช้รูปในฟอร์ม (<span id="rc-count-num">0</span> รูป)
                     </button>
                 </div>
@@ -2053,7 +2057,7 @@
     <div id="remote-cam-mobile-view" class="hidden fixed inset-0 z-[120] bg-zinc-950 text-white flex flex-col">
         <div class="px-5 py-4 border-b border-yellow-400/40 flex items-center justify-between bg-zinc-900">
             <div>
-                <div class="font-extrabold text-yellow-400 text-base">ไดโนโมบาย — ส่งรูปเข้าคอม</div>
+                <div id="rcm-title" class="font-extrabold text-yellow-400 text-base">ไดโนโมบาย — ส่งรูปเข้าคอม</div>
                 <div id="rcm-session-label" class="text-[11px] text-zinc-400 font-mono"></div>
             </div>
             <button type="button" onclick="exitRemoteCamMobile()" class="px-3 py-1.5 rounded-lg bg-white/10 hover:bg-white/20 text-xs font-semibold">ปิด</button>
@@ -2075,6 +2079,88 @@
             <div class="w-full max-w-sm space-y-2 pt-2">
                 <div class="text-xs font-semibold text-zinc-400">รูปที่ส่งไปแล้ว (<span id="rcm-sent-count">0</span>)</div>
                 <div id="rcm-sent-grid" class="grid grid-cols-3 gap-2"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ==================== MODAL: AI NOTEBOOK PHOTO -> REPAIR TICKETS ==================== -->
+    <div id="notebook-scan-modal" class="fixed inset-0 z-[79] hidden overflow-y-auto no-print">
+        <div class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm" onclick="closeNotebookScanModal()"></div>
+        <div class="relative min-h-screen flex items-center justify-center p-3 sm:p-4">
+            <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col">
+                <div class="bg-zinc-900 text-white px-5 sm:px-6 py-4 flex items-center justify-between gap-2 border-b-2 border-yellow-400">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-yellow-400 flex items-center gap-2">
+                            <i class="fa-solid fa-book-open-reader"></i> สแกนสมุดจดสร้างงานซ่อม (AI)
+                        </h3>
+                        <p class="text-[11px] sm:text-xs text-zinc-300 mt-0.5">ถ่ายรูปรายการที่จดในสมุด ให้ Gemini AI อ่านลายมือไทยแล้วแปลงเป็นรายการซ่อมอัตโนมัติ</p>
+                    </div>
+                    <button type="button" onclick="closeNotebookScanModal()" class="text-zinc-300 hover:text-yellow-300 text-xl transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 text-sm">
+                    <!-- Inline Gemini API Key notice if missing -->
+                    <div id="nb-key-box" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2 text-xs">
+                        <div class="font-bold text-amber-900"><i class="fa-solid fa-key mr-1"></i>ต้องใช้ Gemini API Key เพื่ออ่านลายมือจากรูป (ขอฟรีได้ที่ <a href="https://aistudio.google.com/" target="_blank" rel="noopener" class="underline text-brand-700">Google AI Studio</a>)</div>
+                        <div class="flex gap-2">
+                            <input type="password" id="nb-api-key-input" placeholder="วาง AIza... Gemini API Key" class="flex-1 px-3 py-1.5 rounded-lg border border-amber-300 bg-white outline-none focus:ring-2 focus:ring-yellow-400">
+                            <button type="button" onclick="saveNBApiKey()" class="bg-zinc-900 hover:bg-zinc-800 text-yellow-400 px-3.5 py-1.5 rounded-lg font-bold">บันทึก Key</button>
+                        </div>
+                    </div>
+
+                    <!-- Photo capture / upload bar -->
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <button type="button" onclick="openRemoteCamModal('notebook')" class="bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                            <i class="fa-solid fa-qrcode text-base"></i> สแกนถ่ายจากมือถือ
+                        </button>
+                        <label class="cursor-pointer bg-yellow-400 hover:bg-yellow-300 active:scale-[0.98] text-zinc-950 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                            <i class="fa-solid fa-camera text-base"></i> ถ่ายรูปหน้าสมุด
+                            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleNotebookImageSelect(event)">
+                        </label>
+                        <label class="cursor-pointer bg-zinc-900 hover:bg-zinc-800 active:scale-[0.98] text-white py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                            <i class="fa-solid fa-images text-yellow-400 text-base"></i> เลือกรูปจากอัลบั้ม
+                            <input type="file" accept="image/*" class="hidden" onchange="handleNotebookImageSelect(event)">
+                        </label>
+                    </div>
+
+                    <!-- Preview + Analyze button -->
+                    <div id="nb-preview-box" class="hidden space-y-3">
+                        <div class="bg-slate-100 rounded-xl border border-slate-200 p-2 text-center">
+                            <img id="nb-preview-img" src="" alt="รูปสมุดจด" onclick="openLightbox(this.src)" class="max-h-56 mx-auto rounded-lg object-contain cursor-pointer">
+                        </div>
+                        <button type="button" id="nb-analyze-btn" onclick="analyzeNotebookPhoto()" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 shadow transition">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> ให้ AI อ่านรายการจากรูปนี้
+                        </button>
+                    </div>
+
+                    <!-- Loading -->
+                    <div id="nb-loading" class="hidden py-6 text-center space-y-2">
+                        <i class="fa-solid fa-circle-notch fa-spin text-2xl text-violet-600"></i>
+                        <p class="text-xs font-semibold text-violet-700">กำลังอ่านลายมือและแยกข้อมูลรายการซ่อม...</p>
+                    </div>
+
+                    <!-- Parsed editable preview rows -->
+                    <div id="nb-results-wrap" class="hidden space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="font-bold text-slate-900 text-sm">
+                                พบ <span id="nb-found-count">0</span> รายการ — <span class="text-xs font-normal text-slate-600">ตรวจแก้ก่อนกดสร้างงานได้ครับ</span>
+                            </div>
+                            <button type="button" onclick="addBlankNotebookRow()" class="text-xs font-bold text-brand-700 hover:underline">
+                                <i class="fa-solid fa-plus mr-1"></i>เพิ่มแถวเอง
+                            </button>
+                        </div>
+                        <div id="nb-rows-list" class="space-y-2.5"></div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 px-5 py-3.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" onclick="closeNotebookScanModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium transition">ปิด</button>
+                    <button type="button" id="nb-create-btn" onclick="createTicketsFromNotebook()" disabled class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow transition">
+                        <i class="fa-solid fa-check-double"></i> สร้างรายการที่เลือก (<span id="nb-selected-count">0</span>)
+                    </button>
+                </div>
             </div>
         </div>
     </div>
@@ -7920,6 +8006,7 @@
         let rcTarget = 'intake';
         let rcReceivedUrls = new Set();
         let rcMobileSessionId = '';
+        let rcMobileMode = 'intake';
         let rcMobileSent = [];
 
         function openRemoteCamModal(target = 'intake') {
@@ -7940,7 +8027,18 @@
             $('rc-status-text').innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i>กำลังรอรูปจากมือถือ...';
             $('rc-status-text').className = 'text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2';
 
-            const shareUrl = `${location.origin}${location.pathname}?rc=${encodeURIComponent(rcSessionId)}`;
+            const isNB = rcTarget === 'notebook';
+            if ($('rc-subtitle')) {
+                $('rc-subtitle').textContent = isNB
+                    ? 'ใช้มือถือสแกนถ่ายหน้าสมุดจด รูปจะเด้งเข้าหน้าสแกนอัตโนมัติ'
+                    : 'ใช้ iPhone หรือมือถือสแกน รูปจะเด้งเข้างานซ่อมนี้อัตโนมัติ';
+            }
+            if ($('rc-done-btn')) {
+                $('rc-done-btn').innerHTML = isNB
+                    ? 'เสร็จสิ้น / ใช้รูปสมุดจด (<span id="rc-count-num">0</span> รูป)'
+                    : 'เสร็จสิ้น / ใช้รูปในฟอร์ม (<span id="rc-count-num">0</span> รูป)';
+            }
+            const shareUrl = `${location.origin}${location.pathname}?rc=${encodeURIComponent(rcSessionId)}${isNB ? '&mode=notebook' : ''}`;
             const qrBox = $('rc-qr-box');
             qrBox.innerHTML = '';
             if (typeof QRCode !== 'undefined') {
@@ -7962,6 +8060,30 @@
                     if (!doc.exists) return;
                     const data = doc.data() || {};
                     const incoming = Array.isArray(data.photos) ? data.photos : [];
+                    if (rcTarget === 'notebook') {
+                        let latestUrl = '';
+                        let added = 0;
+                        incoming.forEach(url => {
+                            if (!url || rcReceivedUrls.has(url)) return;
+                            rcReceivedUrls.add(url);
+                            latestUrl = url;
+                            added++;
+                        });
+                        if (added > 0 && latestUrl) {
+                            nbImageDataUrl = latestUrl;
+                            if ($('nb-preview-img')) $('nb-preview-img').src = nbImageDataUrl;
+                            $('nb-preview-box')?.classList.remove('hidden');
+                            $('nb-results-wrap')?.classList.add('hidden');
+                            const urls = Array.from(rcReceivedUrls);
+                            if ($('rc-count-num')) $('rc-count-num').textContent = urls.length;
+                            $('rc-received-grid').innerHTML = urls.map(u => `<div class="aspect-square rounded-lg overflow-hidden border border-slate-200 bg-slate-100"><img src="${safeMediaUrl(u)}" class="w-full h-full object-cover"></div>`).join('');
+                            $('rc-status-text').innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>รับรูปสมุดจดจากมือถือแล้ว! กำลังพาไปหน้าวิเคราะห์...`;
+                            $('rc-status-text').className = 'text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2';
+                            showToast('ได้รับรูปสมุดจดจากมือถือแล้ว! กด "ให้ AI อ่านรายการจากรูปนี้" ได้เลย');
+                            setTimeout(() => closeRemoteCamModal(), 450);
+                        }
+                        return;
+                    }
                     const list = rcTarget === 'postClaim' ? postClaimPhotos : currentPhotos;
                     let added = 0;
                     incoming.forEach(url => {
@@ -7973,7 +8095,7 @@
                     if (added > 0) {
                         renderMediaPreviews();
                         const urls = Array.from(rcReceivedUrls);
-                        $('rc-count-num').textContent = urls.length;
+                        if ($('rc-count-num')) $('rc-count-num').textContent = urls.length;
                         $('rc-received-grid').innerHTML = urls.map(u => `<div class="aspect-square rounded-lg overflow-hidden border border-slate-200 bg-slate-100"><img src="${safeMediaUrl(u)}" class="w-full h-full object-cover"></div>`).join('');
                         $('rc-status-text').innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>รับรูปจากมือถือแล้ว ${urls.length} รูป!`;
                         $('rc-status-text').className = 'text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2';
@@ -8003,7 +8125,18 @@
             const sid = (params.get('rc') || '').trim();
             if (!sid) return;
             rcMobileSessionId = sid;
+            rcMobileMode = (params.get('mode') || 'intake').trim();
             rcMobileSent = [];
+            if ($('rcm-title')) {
+                $('rcm-title').textContent = rcMobileMode === 'notebook'
+                    ? 'ไดโนโมบาย — ถ่ายสมุดจดส่งเข้าคอม'
+                    : 'ไดโนโมบาย — ส่งรูปเข้าคอม';
+            }
+            if ($('rcm-status')) {
+                $('rcm-status').textContent = rcMobileMode === 'notebook'
+                    ? 'พร้อมถ่ายรูปหน้าสมุดจดส่งเข้าเครื่องคอมแล้วครับ'
+                    : 'พร้อมถ่ายรูปส่งเข้าเครื่องคอมแล้วครับ';
+            }
             $('rcm-session-label').textContent = `ห้องเชื่อมต่อ: ${sid}`;
             $('remote-cam-mobile-view')?.classList.remove('hidden');
         }
@@ -8030,7 +8163,8 @@
                     const img = new Image();
                     img.onload = async () => {
                         const canvas = document.createElement('canvas');
-                        const maxW = 900;
+                        const isNB = rcMobileMode === 'notebook';
+                        const maxW = isNB ? 1400 : 900;
                         let w = img.width, h = img.height;
                         if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
                         canvas.width = w; canvas.height = h;
@@ -8039,7 +8173,7 @@
                         let finalUrl = '';
                         if (storageBucket) {
                             try {
-                                const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', 0.78));
+                                const blob = await new Promise(res => canvas.toBlob(res, 'image/jpeg', isNB ? 0.85 : 0.78));
                                 if (blob) {
                                     const ref = storageBucket.ref(`dino_remote_cam/${rcMobileSessionId}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.jpg`);
                                     await ref.put(blob);
@@ -8048,7 +8182,7 @@
                             } catch (_) {}
                         }
                         if (!finalUrl) {
-                            finalUrl = canvas.toDataURL('image/jpeg', 0.62);
+                            finalUrl = canvas.toDataURL('image/jpeg', isNB ? 0.76 : 0.62);
                         }
                         try {
                             await db.collection(REMOTE_CAM_COLLECTION).doc(rcMobileSessionId).set({
@@ -8071,6 +8205,264 @@
             event.target.value = '';
         }
 
+
+        // ==================== AI NOTEBOOK SCAN (HANDWRITING -> REPAIR TICKETS) ====================
+        let nbImageDataUrl = '';
+        let nbParsedRows = [];
+
+        function openNotebookScanModal() {
+            nbImageDataUrl = '';
+            nbParsedRows = [];
+            $('nb-preview-box')?.classList.add('hidden');
+            $('nb-loading')?.classList.add('hidden');
+            $('nb-results-wrap')?.classList.add('hidden');
+            $('nb-rows-list').innerHTML = '';
+            updateNBCreateButton();
+            const hasKey = !!getAIApiKey();
+            $('nb-key-box')?.classList.toggle('hidden', hasKey);
+            if (!hasKey && $('nb-api-key-input')) $('nb-api-key-input').value = '';
+            $('notebook-scan-modal')?.classList.remove('hidden');
+        }
+
+        function closeNotebookScanModal() {
+            if (rcTarget === 'notebook' && rcSessionId) closeRemoteCamModal();
+            $('notebook-scan-modal')?.classList.add('hidden');
+        }
+
+        function saveNBApiKey() {
+            const val = ($('nb-api-key-input')?.value || '').trim();
+            if (!val) { showToast('กรุณาวาง Gemini API Key ก่อนครับ', 'error'); return; }
+            try { localStorage.setItem(AI_KEY_STORAGE, val); } catch (_) {}
+            $('nb-key-box')?.classList.add('hidden');
+            if (typeof updateAIModeBadge === 'function') updateAIModeBadge();
+            showToast('บันทึก Gemini API Key แล้ว');
+        }
+
+        function handleNotebookImageSelect(event) {
+            const file = (event.target.files || [])[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 1400; // crisp enough for Thai handwriting OCR
+                    let w = img.width, h = img.height;
+                    if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    nbImageDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                    if ($('nb-preview-img')) $('nb-preview-img').src = nbImageDataUrl;
+                    $('nb-preview-box')?.classList.remove('hidden');
+                    $('nb-results-wrap')?.classList.add('hidden');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        async function analyzeNotebookPhoto() {
+            if (!nbImageDataUrl) { showToast('กรุณาถ่ายหรือเลือกรูปสมุดจดก่อนครับ', 'error'); return; }
+            const apiKey = getAIApiKey();
+            if (!apiKey) {
+                $('nb-key-box')?.classList.remove('hidden');
+                showToast('กรุณาใส่ Gemini API Key ก่อนเริ่มอ่านรูป', 'error');
+                return;
+            }
+            const btn = $('nb-analyze-btn');
+            if (btn) btn.disabled = true;
+            $('nb-loading')?.classList.remove('hidden');
+            $('nb-results-wrap')?.classList.add('hidden');
+
+            try {
+                let base64Data = '';
+                if (nbImageDataUrl.startsWith('data:')) {
+                    base64Data = nbImageDataUrl.split(',')[1] || '';
+                } else {
+                    const imgResp = await fetch(nbImageDataUrl);
+                    const imgBlob = await imgResp.blob();
+                    base64Data = await new Promise((resolve, reject) => {
+                        const fr = new FileReader();
+                        fr.onload = () => resolve(String(fr.result || '').split(',')[1] || '');
+                        fr.onerror = reject;
+                        fr.readAsDataURL(imgBlob);
+                    });
+                }
+                const prompt = `อ่านข้อมูลงานซ่อมมือถือจากภาพนี้ รองรับทั้งแบบฟอร์ม "ใบรับซ่อม" ที่ร้านใช้ประจำ และสมุดจดลายมือทั่วไป
+กรณีเป็นแบบฟอร์ม "ใบรับซ่อม" ให้ดึงข้อมูลตามหัวข้อนี้:
+- รวม "ยี่ห้อ" + "รุ่น" + "สี" (ถ้ามี) ไว้ในช่อง model เช่น "iPhone XS Max สีดำ"
+- ดึง "ชื่อ-นามสกุล" ไว้ใน custName (ถ้าเว้นว่างให้ "")
+- ดึง "เบอร์โทรศัพท์" ไว้ใน custPhone (เฉพาะตัวเลขและขีด ระวังเลข 0/2/4/9 ลายมือไทย)
+- ดึง "หมายเลขเครื่อง (IMEI)" ไว้ใน imei
+- ดึง "รหัสปลดล็อคหน้าจอ" ไว้ใน pin
+- ดึง "อาการเสีย" ไว้ใน repairDetails
+- ดึง "ประเมินค่าซ่อม" เป็นตัวเลขไว้ใน charge (เช่น 1400)
+- ดึงมัดจำ (ถ้ามีเขียน) เป็นตัวเลขไว้ใน depositAmount
+- ดึง "วันที่" แปลงเป็นรูปแบบ ค.ศ. YYYY-MM-DD (พ.ศ. ลบ 543 เช่น 24-11-69 -> 2026-11-24) ไว้ใน dateReceived (ถ้าไม่ชัดให้ "")
+- ถ้าติ๊ก "อยู่ระหว่างการประกันร้าน" และมีจำนวนวัน (เช่น 15 วัน) ใส่ตัวเลขวันไว้ใน warrantyDays (ถ้าไม่ระบุให้ 0)
+- รวมรายละเอียดอื่นที่ติ๊ก เช่น เลขที่ใบรับซ่อม รายการที่ส่งมาด้วย (ตัวเครื่อง/Battery/Sim Card/ฯลฯ) และหมายเหตุประกัน ไว้ใน note
+ตอบเป็น JSON array เท่านั้น (ห้ามมีคำอธิบายเพิ่ม):
+[{"custName":"","custPhone":"","model":"","imei":"","pin":"","repairDetails":"","charge":0,"depositAmount":0,"dateReceived":"","warrantyDays":0,"note":""}]
+หากอ่านช่องไหนไม่ออกให้เว้นว่าง "" หรือใส่ 0 ห้ามเดาข้อมูลมั่ว`;
+
+                const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        contents: [{
+                            parts: [
+                                { text: prompt },
+                                { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
+                            ]
+                        }],
+                        generationConfig: { temperature: 0.1 }
+                    })
+                });
+                if (!resp.ok) throw new Error('API ' + resp.status);
+                const data = await resp.json();
+                const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+                const arrMatch = rawText.match(/\[[\s\S]*\]/);
+                if (!arrMatch) throw new Error('No JSON array found');
+                const parsed = JSON.parse(arrMatch[0]);
+                if (!Array.isArray(parsed) || !parsed.length) {
+                    showToast('ไม่พบรายการซ่อมในรูปนี้ ลองถ่ายให้ชัดขึ้นและแสงสว่างขึ้นครับ', 'error');
+                    nbParsedRows = [];
+                } else {
+                    nbParsedRows = parsed.map(r => {
+                        const rawDate = String(r.dateReceived || '').trim();
+                        const validDate = /^\d{4}-\d{2}-\d{2}$/.test(rawDate) ? rawDate : '';
+                        return {
+                            checked: true,
+                            custName: String(r.custName || '').trim(),
+                            custPhone: String(r.custPhone || '').trim(),
+                            model: String(r.model || '').trim(),
+                            imei: String(r.imei || '').trim(),
+                            pin: String(r.pin || '').trim(),
+                            repairDetails: String(r.repairDetails || '').trim(),
+                            charge: Number(r.charge) || 0,
+                            depositAmount: Number(r.depositAmount) || 0,
+                            dateReceived: validDate,
+                            warrantyDays: Math.max(0, parseInt(r.warrantyDays, 10) || 0),
+                            note: String(r.note || '').trim()
+                        };
+                    });
+                }
+                renderNotebookRows();
+                $('nb-results-wrap')?.classList.remove('hidden');
+            } catch (err) {
+                showToast('อ่านรูปไม่สำเร็จ (ตรวจสอบ Gemini API Key / เน็ต หรือความชัดของรูป)', 'error');
+            } finally {
+                $('nb-loading')?.classList.add('hidden');
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function toggleNBRow(i, val) { if (nbParsedRows[i]) { nbParsedRows[i].checked = val; renderNotebookRows(); } }
+        function removeNBRow(i) { nbParsedRows.splice(i, 1); renderNotebookRows(); }
+        function setNBRowField(i, key, val) { if (nbParsedRows[i]) nbParsedRows[i][key] = val; }
+
+        function addBlankNotebookRow() {
+            nbParsedRows.push({ checked: true, custName: '', custPhone: '', model: '', imei: '', pin: '', repairDetails: '', charge: 0, depositAmount: 0, dateReceived: '', warrantyDays: 0, note: '' });
+            renderNotebookRows();
+            $('nb-results-wrap')?.classList.remove('hidden');
+        }
+
+        function renderNotebookRows() {
+            const wrap = $('nb-rows-list');
+            if ($('nb-found-count')) $('nb-found-count').textContent = nbParsedRows.length;
+            if (!wrap) return;
+            wrap.innerHTML = nbParsedRows.map((r, i) => `
+                <div class="bg-slate-50 border ${r.checked ? 'border-emerald-300 bg-emerald-50/30' : 'border-slate-200 opacity-70'} rounded-xl p-3 space-y-2 text-xs">
+                    <div class="flex items-center justify-between gap-2">
+                        <label class="inline-flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                            <input type="checkbox" ${r.checked ? 'checked' : ''} onchange="toggleNBRow(${i}, this.checked)" class="w-4 h-4 accent-emerald-600 rounded">
+                            <span>รายการที่ ${i + 1}</span>
+                        </label>
+                        <button type="button" onclick="removeNBRow(${i})" class="text-rose-500 hover:text-rose-700 font-semibold">
+                            <i class="fa-solid fa-trash-can"></i> ลบแถว
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                        <input type="text" value="${esc(r.custName)}" oninput="setNBRowField(${i}, 'custName', this.value)" placeholder="ชื่อลูกค้า" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                        <input type="text" value="${esc(r.custPhone)}" oninput="setNBRowField(${i}, 'custPhone', this.value)" placeholder="เบอร์โทร" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                        <input type="text" value="${esc(r.model)}" oninput="setNBRowField(${i}, 'model', this.value)" placeholder="รุ่นเครื่อง *" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                    </div>
+                    <div class="grid grid-cols-1 sm:grid-cols-4 gap-2">
+                        <input type="text" value="${esc(r.repairDetails)}" oninput="setNBRowField(${i}, 'repairDetails', this.value)" placeholder="อาการ / รายการซ่อม *" class="sm:col-span-2 px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                        <input type="number" min="0" value="${r.charge || ''}" oninput="setNBRowField(${i}, 'charge', Number(this.value) || 0)" placeholder="ราคา (฿)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-bold">
+                        <input type="number" min="0" value="${r.depositAmount || ''}" oninput="setNBRowField(${i}, 'depositAmount', Number(this.value) || 0)" placeholder="มัดจำ (฿)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right">
+                    </div>
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2">
+                        <input type="text" value="${esc(r.pin || '')}" oninput="setNBRowField(${i}, 'pin', this.value)" placeholder="รหัสหน้าจอ (PIN)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                        <input type="date" value="${esc(r.dateReceived || '')}" onchange="setNBRowField(${i}, 'dateReceived', this.value)" title="วันที่รับเครื่อง (เว้นว่าง = วันนี้)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                        <input type="number" min="0" value="${r.warrantyDays || ''}" oninput="setNBRowField(${i}, 'warrantyDays', Number(this.value) || 0)" placeholder="ประกัน (วัน)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                        <input type="text" value="${esc(r.imei || '')}" oninput="setNBRowField(${i}, 'imei', this.value)" placeholder="IMEI (ถ้ามี)" class="px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                    </div>
+                    <input type="text" value="${esc(r.note || '')}" oninput="setNBRowField(${i}, 'note', this.value)" placeholder="หมายเหตุใบรับซ่อม (เช่น เลขที่, ตัวเครื่อง, ประกันจอ 15 วัน)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white/80 text-[11px] text-slate-700">
+                </div>
+            `).join('');
+            updateNBCreateButton();
+        }
+
+        function updateNBCreateButton() {
+            const cnt = nbParsedRows.filter(r => r.checked).length;
+            if ($('nb-selected-count')) $('nb-selected-count').textContent = cnt;
+            const btn = $('nb-create-btn');
+            if (btn) btn.disabled = cnt === 0;
+        }
+
+        function createTicketsFromNotebook() {
+            const picked = nbParsedRows.filter(r => r.checked && (r.model.trim() || r.repairDetails.trim() || r.custName.trim()));
+            if (!picked.length) {
+                showToast('กรุณาเลือกอย่างน้อย 1 รายการที่มีข้อมูล', 'error');
+                return;
+            }
+            const today = localISO();
+            const nowTs = Date.now();
+            picked.forEach((r, idx) => {
+                const newId = generateTicketId();
+                const charge = Number(r.charge) || 0;
+                const deposit = Math.max(0, Math.min(charge || 999999, Number(r.depositAmount) || 0));
+                const ticket = {
+                    id: newId,
+                    custName: r.custName.trim() || 'ลูกค้าหน้าร้าน',
+                    custPhone: r.custPhone.trim(),
+                    custLine: '',
+                    model: r.model.trim() || '-',
+                    imei: (r.imei || '').trim(),
+                    pin: (r.pin || '').trim(),
+                    devicePassword: '',
+                    pattern: '',
+                    repairDetails: r.repairDetails.trim() || '-',
+                    checklist: [],
+                    charge,
+                    cost: 0,
+                    depositAmount: deposit,
+                    paymentStatus: deposit > 0 ? (deposit >= charge && charge > 0 ? 'PAID' : 'DEPOSIT') : 'UNPAID',
+                    paymentMethod: 'CASH',
+                    status: 'รอซ่อม',
+                    warrantyDays: (Number(r.warrantyDays) > 0 ? Number(r.warrantyDays) : 30),
+                    dateReceived: (r.dateReceived && /^\d{4}-\d{2}-\d{2}$/.test(r.dateReceived)) ? r.dateReceived : today,
+                    dateDelivered: '',
+                    photos: [],
+                    postClaimPhotos: [],
+                    videos: [],
+                    postClaimVideos: [],
+                    isClaim: false,
+                    updatedAt: nowTs + idx,
+                    dirty: true,
+                    timeline: [{ time: new Date().toLocaleString('th-TH'), label: 'รับเครื่อง (สแกนใบรับซ่อม AI)', note: [r.repairDetails.trim(), (r.note || '').trim()].filter(Boolean).join(' | ') }]
+                };
+                tickets.unshift(ticket);
+                if (typeof pushTicketToCloud === 'function') pushTicketToCloud(ticket);
+            });
+            saveToStorage();
+            renderAll();
+            closeNotebookScanModal();
+            showToast(`สร้างงานซ่อมใหม่ ${picked.length} รายการเรียบร้อย!`);
+        }
+
         // ==================== EXPOSE PUBLIC API ====================
         Object.assign(window, {
             unlockShopPin, toggleRole, toggleMobileMenu, closeMobileMenu, switchTab, setStatusChip, setListViewMode, openListFullscreen, closeListFullscreen, openCloudModal, closeCloudModal,
@@ -8083,7 +8475,7 @@
             openNewTicketModal, closeTicketModal, editTicket, saveTicket, applyPartCost,
             calcProfitPreview, clearPattern, toggleClaimFields, handleImageUpload,
             handleVideoUpload, toggleVideoRecorder, startRecordingVideo, stopRecordingVideo,
-            closeVideoRecorder, closeDetailModal, viewTicketDetail, deleteTicket, startWarrantyClaimForTicket, deliverClaimAndStartWarranty, addExpense, deleteExpense, openPromptPayModal, closePromptPayModal, handleSlipUpload, confirmTicketPaid, downloadReceiptPNG, openLightbox, renderKBTab, setKBCategory, clearKBSearch, openKBModal, openKBModalFromTicket, closeKBModal, saveKBCase, deleteKBCase, applyKBToNewTicket, updateTicketKBHint, fillTicketFromKBHint, handleKBImageUpload, removeKBPhoto, renderKBPhotoPreviews, openKBDetailModal, closeKBDetailModal, openAIDiagModal, openAIDiagFromSearch, closeAIDiagModal, toggleAIApiSettings, saveAIApiKey, clearAIApiKey, runAIDiagnosis, saveAIDiagnosisToKB, handleAISchematicUpload, removeAISchematicPhoto, toggleSelectKB, toggleSelectAllKB, clearSelectedKB, deleteSelectedKB, openTrashModal, closeTrashModal, setTrashFilter, restoreTrashItem, deleteTrashItemForever, emptyTrashAll, openRemoteCamModal, closeRemoteCamModal, handleRemoteCamUpload, exitRemoteCamMobile
+            closeVideoRecorder, closeDetailModal, viewTicketDetail, deleteTicket, startWarrantyClaimForTicket, deliverClaimAndStartWarranty, addExpense, deleteExpense, openPromptPayModal, closePromptPayModal, handleSlipUpload, confirmTicketPaid, downloadReceiptPNG, openLightbox, renderKBTab, setKBCategory, clearKBSearch, openKBModal, openKBModalFromTicket, closeKBModal, saveKBCase, deleteKBCase, applyKBToNewTicket, updateTicketKBHint, fillTicketFromKBHint, handleKBImageUpload, removeKBPhoto, renderKBPhotoPreviews, openKBDetailModal, closeKBDetailModal, openAIDiagModal, openAIDiagFromSearch, closeAIDiagModal, toggleAIApiSettings, saveAIApiKey, clearAIApiKey, runAIDiagnosis, saveAIDiagnosisToKB, handleAISchematicUpload, removeAISchematicPhoto, toggleSelectKB, toggleSelectAllKB, clearSelectedKB, deleteSelectedKB, openTrashModal, closeTrashModal, setTrashFilter, restoreTrashItem, deleteTrashItemForever, emptyTrashAll, openRemoteCamModal, closeRemoteCamModal, handleRemoteCamUpload, exitRemoteCamMobile, openNotebookScanModal, closeNotebookScanModal, saveNBApiKey, handleNotebookImageSelect, analyzeNotebookPhoto, addBlankNotebookRow, renderNotebookRows, toggleNBRow, removeNBRow, setNBRowField, createTicketsFromNotebook
         });
 
         // ==================== INIT ====================
