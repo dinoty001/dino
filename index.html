@@ -1135,7 +1135,10 @@
                         <div id="low-stock-list-text" class="text-xs text-amber-800 mt-0.5"></div>
                     </div>
                 </div>
-                <div class="flex items-center gap-2 shrink-0">
+                <div class="flex flex-wrap items-center gap-2 shrink-0">
+                    <button type="button" onclick="copyLowStockOrderList()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                        <i class="fa-solid fa-copy"></i> ก๊อปสั่งของ (LINE)
+                    </button>
                     <label for="low-stock-threshold" class="text-xs font-medium text-amber-900">เกณฑ์เตือน:</label>
                     <input type="number" id="low-stock-threshold" min="0" value="2" onchange="saveLowStockThreshold(this.value)" class="w-16 px-2 py-1 rounded-lg border border-amber-300 bg-white text-xs text-center font-bold">
                 </div>
@@ -1153,6 +1156,9 @@
                     <div class="flex flex-wrap items-center gap-2 owner-only">
                         <button id="btn-delete-selected-parts" onclick="deleteSelectedParts()" disabled class="bg-rose-600 hover:bg-rose-700 disabled:opacity-35 disabled:cursor-not-allowed text-white px-2.5 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1 transition">
                             <i class="fa-solid fa-trash-can"></i> ลบที่เลือก (<span id="selected-parts-count">0</span>)
+                        </button>
+                        <button type="button" onclick="openPartScanModal()" class="bg-yellow-400 hover:bg-yellow-300 active:scale-95 text-zinc-950 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow-sm transition">
+                            <i class="fa-solid fa-receipt"></i> สแกนบิล (AI)
                         </button>
                         <button onclick="openPartModal()" class="bg-brand-600 hover:bg-brand-700 text-white px-4 py-2 rounded-xl text-sm font-medium flex items-center gap-2 transition">
                             <i class="fa-solid fa-plus"></i> เพิ่มอะไหล่
@@ -2184,6 +2190,85 @@
                     <button type="button" onclick="closeNotebookScanModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium transition">ปิด</button>
                     <button type="button" id="nb-create-btn" onclick="createTicketsFromNotebook()" disabled class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow transition">
                         <i class="fa-solid fa-check-double"></i> สร้างรายการที่เลือก (<span id="nb-selected-count">0</span>)
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- ==================== MODAL: AI PARTS BILL SCAN -> STOCK IN ==================== -->
+    <div id="part-scan-modal" class="fixed inset-0 z-[80] hidden overflow-y-auto no-print">
+        <div class="fixed inset-0 bg-slate-900/65 backdrop-blur-sm" onclick="closePartScanModal()"></div>
+        <div class="relative min-h-screen flex items-center justify-center p-3 sm:p-4">
+            <div class="relative bg-white rounded-2xl shadow-2xl w-full max-w-3xl max-h-[92vh] overflow-hidden flex flex-col">
+                <div class="bg-zinc-900 text-white px-5 sm:px-6 py-4 flex items-center justify-between gap-2 border-b-2 border-yellow-400">
+                    <div>
+                        <h3 class="text-base sm:text-lg font-bold text-yellow-400 flex items-center gap-2">
+                            <i class="fa-solid fa-receipt"></i> สแกนบิลซื้ออะไหล่เข้าสต็อก (AI)
+                        </h3>
+                        <p class="text-[11px] sm:text-xs text-zinc-300 mt-0.5">ถ่ายรูปบิล/ใบส่งของ ให้ AI แยกชื่อ จำนวน และราคาทุน — ชื่อตรงของเดิมจะบวกสต็อกเพิ่มให้เอง</p>
+                    </div>
+                    <button type="button" onclick="closePartScanModal()" class="text-zinc-300 hover:text-yellow-300 text-xl transition">
+                        <i class="fa-solid fa-xmark"></i>
+                    </button>
+                </div>
+
+                <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 text-sm">
+                    <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                        <button type="button" onclick="openRemoteCamModal('partBill')" class="bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                            <i class="fa-solid fa-qrcode text-base"></i> สแกนถ่ายจากมือถือ
+                        </button>
+                        <label class="cursor-pointer bg-yellow-400 hover:bg-yellow-300 active:scale-[0.98] text-zinc-950 py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                            <i class="fa-solid fa-camera text-base"></i> ถ่ายรูปบิล
+                            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handlePartBillImageSelect(event)">
+                        </label>
+                        <label class="cursor-pointer bg-zinc-900 hover:bg-zinc-800 active:scale-[0.98] text-white py-3 rounded-xl font-bold text-sm flex items-center justify-center gap-2 shadow-sm transition">
+                            <i class="fa-solid fa-images text-yellow-400 text-base"></i> เลือกรูปจากอัลบั้ม
+                            <input type="file" accept="image/*" class="hidden" onchange="handlePartBillImageSelect(event)">
+                        </label>
+                    </div>
+
+                    <div id="ps-preview-box" class="hidden space-y-3">
+                        <div class="bg-slate-100 rounded-xl border border-slate-200 p-2 text-center">
+                            <img id="ps-preview-img" src="" alt="รูปบิลอะไหล่" onclick="openLightbox(this.src)" class="max-h-56 mx-auto rounded-lg object-contain cursor-pointer">
+                        </div>
+                        <button type="button" id="ps-analyze-btn" onclick="analyzePartBillPhoto()" class="w-full py-2.5 rounded-xl bg-violet-600 hover:bg-violet-700 disabled:opacity-50 text-white font-bold text-sm flex items-center justify-center gap-2 shadow transition">
+                            <i class="fa-solid fa-wand-magic-sparkles"></i> ให้ AI อ่านรายการอะไหล่จากบิลนี้
+                        </button>
+                    </div>
+
+                    <div id="ps-error-box" class="hidden bg-rose-50 border-2 border-rose-300 rounded-xl p-3 text-xs text-rose-800 flex items-start gap-2.5">
+                        <i class="fa-solid fa-circle-exclamation text-rose-500 text-base mt-0.5 shrink-0"></i>
+                        <div class="flex-1 break-words select-text">
+                            <div class="font-bold text-rose-900 mb-0.5">อ่านบิลไม่สำเร็จ</div>
+                            <div id="ps-error-text"></div>
+                        </div>
+                        <button type="button" onclick="$('ps-error-box')?.classList.add('hidden')" class="text-rose-400 hover:text-rose-700 shrink-0"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+
+                    <div id="ps-loading" class="hidden py-6 text-center space-y-2">
+                        <i class="fa-solid fa-circle-notch fa-spin text-2xl text-violet-600"></i>
+                        <p class="text-xs font-semibold text-violet-700">กำลังอ่านรายการอะไหล่ จำนวน และราคาทุน...</p>
+                    </div>
+
+                    <div id="ps-results-wrap" class="hidden space-y-2.5">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="font-bold text-slate-900 text-sm">
+                                พบ <span id="ps-found-count">0</span> รายการ — <span class="text-xs font-normal text-slate-600">ตรวจแก้ก่อนกดรับเข้าสต็อก</span>
+                            </div>
+                            <button type="button" onclick="addBlankPartScanRow()" class="text-xs font-bold text-brand-700 hover:underline">
+                                <i class="fa-solid fa-plus mr-1"></i>เพิ่มแถวเอง
+                            </button>
+                        </div>
+                        <div id="ps-rows-list" class="space-y-2.5"></div>
+                    </div>
+                </div>
+
+                <div class="bg-slate-50 px-5 py-3.5 border-t border-slate-200 flex flex-wrap items-center justify-between gap-2">
+                    <button type="button" onclick="closePartScanModal()" class="px-4 py-2 rounded-xl border border-slate-300 bg-white hover:bg-slate-100 text-slate-700 text-xs sm:text-sm font-medium transition">ปิด</button>
+                    <button type="button" id="ps-save-btn" onclick="applyPartScanToStock()" disabled class="px-5 py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-700 disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs sm:text-sm font-bold flex items-center gap-1.5 shadow transition">
+                        <i class="fa-solid fa-boxes-stacked"></i> รับเข้าสต็อก (<span id="ps-selected-count">0</span>)
                     </button>
                 </div>
             </div>
@@ -5215,7 +5300,13 @@
                         <td class="py-3 px-4 font-medium">${esc(p.name)}</td>
                         <td class="py-3 px-4 text-slate-600 text-xs">${p.shop ? `<span class="px-2 py-0.5 rounded bg-slate-100 text-slate-700">${esc(p.shop)}</span>` : '<span class="text-slate-400">-</span>'}</td>
                         <td class="owner-only py-3 px-4 text-right text-rose-600 font-medium">฿${Number(p.cost || 0).toLocaleString()}</td>
-                        <td class="py-3 px-4 text-center"><span class="px-2.5 py-1 rounded-full text-xs font-bold ${badge.cls}">${badge.label}</span></td>
+                        <td class="py-3 px-4 text-center">
+                            <div class="inline-flex items-center gap-1">
+                                <button type="button" onclick="adjustPartStock('${esc(p.id)}', -1)" title="ลด 1" class="owner-only w-6 h-6 rounded-md bg-slate-100 hover:bg-rose-100 hover:text-rose-700 text-slate-700 font-bold text-xs flex items-center justify-center transition">−</button>
+                                <span class="px-2.5 py-1 rounded-full text-xs font-bold ${badge.cls}">${badge.label}</span>
+                                <button type="button" onclick="adjustPartStock('${esc(p.id)}', 1)" title="เพิ่ม 1" class="owner-only w-6 h-6 rounded-md bg-slate-100 hover:bg-emerald-100 hover:text-emerald-700 text-slate-700 font-bold text-xs flex items-center justify-center transition">+</button>
+                            </div>
+                        </td>
                         <td class="owner-only py-3 px-4 text-center whitespace-nowrap">
                             <button type="button" data-edit-part="${esc(p.id)}" title="แก้ไข" class="p-2 text-amber-600 hover:bg-amber-50 rounded-lg"><i class="fa-solid fa-pen"></i></button>
                             <button type="button" data-del-part="${esc(p.id)}" title="ลบอะไหล่" class="p-2 text-rose-600 hover:bg-rose-50 rounded-lg"><i class="fa-solid fa-trash"></i></button>
@@ -5245,8 +5336,13 @@
                                 </label>
                                 <span class="px-2.5 py-1 rounded-full text-[11px] font-bold shrink-0 ${badge.cls}">${badge.label}</span>
                             </div>
-                            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2">
-                                <div class="owner-only text-xs text-slate-500">ต้นทุน <span class="font-bold text-rose-600 text-sm">฿${Number(p.cost || 0).toLocaleString()}</span></div>
+                            <div class="pt-2 border-t border-slate-100 flex flex-wrap items-center justify-between gap-2">
+                                <div class="owner-only inline-flex items-center gap-1 bg-slate-50 border border-slate-200 rounded-lg p-0.5">
+                                    <button type="button" onclick="adjustPartStock('${esc(p.id)}', -1)" title="เบิกออก 1 ชิ้น" class="w-8 h-7 rounded-md bg-white hover:bg-rose-100 text-slate-800 hover:text-rose-700 font-extrabold text-sm shadow-sm active:scale-95 transition">−</button>
+                                    <span class="px-2 text-xs font-bold tabular-nums text-slate-800">${qty}</span>
+                                    <button type="button" onclick="adjustPartStock('${esc(p.id)}', 1)" title="รับเข้า 1 ชิ้น" class="w-8 h-7 rounded-md bg-white hover:bg-emerald-100 text-slate-800 hover:text-emerald-700 font-extrabold text-sm shadow-sm active:scale-95 transition">+</button>
+                                </div>
+                                <div class="owner-only text-xs text-slate-500">ทุน <span class="font-bold text-rose-600 text-sm">฿${Number(p.cost || 0).toLocaleString()}</span></div>
                                 <div class="owner-only flex items-center gap-1 ml-auto">
                                     <button type="button" data-edit-part="${esc(p.id)}" title="แก้ไข" class="px-2.5 py-1.5 text-xs font-semibold text-amber-700 bg-amber-50 hover:bg-amber-100 rounded-lg"><i class="fa-solid fa-pen mr-1"></i>แก้ไข</button>
                                     <button type="button" data-del-part="${esc(p.id)}" title="ลบอะไหล่" class="px-2.5 py-1.5 text-xs font-semibold text-rose-700 bg-rose-50 hover:bg-rose-100 rounded-lg"><i class="fa-solid fa-trash"></i></button>
@@ -8213,17 +8309,21 @@
             $('rc-status-text').className = 'text-xs font-semibold text-amber-800 bg-amber-50 border border-amber-200 rounded-xl px-3 py-2';
 
             const isNB = rcTarget === 'notebook';
+            const isPB = rcTarget === 'partBill';
             if ($('rc-subtitle')) {
-                $('rc-subtitle').textContent = isNB
-                    ? 'ใช้มือถือสแกนถ่ายหน้าสมุดจด รูปจะเด้งเข้าหน้าสแกนอัตโนมัติ'
-                    : 'ใช้ iPhone หรือมือถือสแกน รูปจะเด้งเข้างานซ่อมนี้อัตโนมัติ';
+                $('rc-subtitle').textContent = isPB
+                    ? 'ใช้มือถือสแกนถ่ายบิลอะไหล่ รูปจะเด้งเข้าหน้าสแกนสต็อกอัตโนมัติ'
+                    : isNB
+                        ? 'ใช้มือถือสแกนถ่ายหน้าสมุดจด รูปจะเด้งเข้าหน้าสแกนอัตโนมัติ'
+                        : 'ใช้ iPhone หรือมือถือสแกน รูปจะเด้งเข้างานซ่อมนี้อัตโนมัติ';
             }
             if ($('rc-done-btn')) {
-                $('rc-done-btn').innerHTML = isNB
-                    ? 'เสร็จสิ้น / ใช้รูปสมุดจด (<span id="rc-count-num">0</span> รูป)'
+                $('rc-done-btn').innerHTML = (isPB || isNB)
+                    ? `เสร็จสิ้น / ใช้รูปที่รับมา (<span id="rc-count-num">0</span> รูป)`
                     : 'เสร็จสิ้น / ใช้รูปในฟอร์ม (<span id="rc-count-num">0</span> รูป)';
             }
-            const shareUrl = `${location.origin}${location.pathname}?rc=${encodeURIComponent(rcSessionId)}${isNB ? '&mode=notebook' : ''}`;
+            const modeParam = isPB ? '&mode=partBill' : (isNB ? '&mode=notebook' : '');
+            const shareUrl = `${location.origin}${location.pathname}?rc=${encodeURIComponent(rcSessionId)}${modeParam}`;
             const qrBox = $('rc-qr-box');
             qrBox.innerHTML = '';
             if (typeof QRCode !== 'undefined') {
@@ -8245,6 +8345,31 @@
                     if (!doc.exists) return;
                     const data = doc.data() || {};
                     const incoming = Array.isArray(data.photos) ? data.photos : [];
+                    if (rcTarget === 'partBill') {
+                        let latestUrl = '';
+                        let added = 0;
+                        incoming.forEach(url => {
+                            if (!url || rcReceivedUrls.has(url)) return;
+                            rcReceivedUrls.add(url);
+                            latestUrl = url;
+                            added++;
+                        });
+                        if (added > 0 && latestUrl) {
+                            psImageDataUrl = latestUrl;
+                            if ($('ps-preview-img')) $('ps-preview-img').src = psImageDataUrl;
+                            $('ps-preview-box')?.classList.remove('hidden');
+                            $('ps-results-wrap')?.classList.add('hidden');
+                            $('ps-error-box')?.classList.add('hidden');
+                            const urls = Array.from(rcReceivedUrls);
+                            if ($('rc-count-num')) $('rc-count-num').textContent = urls.length;
+                            $('rc-received-grid').innerHTML = urls.map(u => `<div class="aspect-square rounded-lg overflow-hidden border border-slate-200 bg-slate-100"><img src="${safeMediaUrl(u)}" class="w-full h-full object-cover"></div>`).join('');
+                            $('rc-status-text').innerHTML = `<i class="fa-solid fa-circle-check mr-1"></i>รับรูปบิลอะไหล่จากมือถือแล้ว! กำลังพาไปหน้าวิเคราะห์...`;
+                            $('rc-status-text').className = 'text-xs font-bold text-emerald-800 bg-emerald-50 border border-emerald-200 rounded-xl px-3 py-2';
+                            showToast('ได้รับรูปบิลอะไหล่จากมือถือแล้ว! กด "ให้ AI อ่านรายการอะไหล่จากบิลนี้" ได้เลย');
+                            setTimeout(() => closeRemoteCamModal(), 450);
+                        }
+                        return;
+                    }
                     if (rcTarget === 'notebook') {
                         let latestUrl = '';
                         let added = 0;
@@ -8313,14 +8438,18 @@
             rcMobileMode = (params.get('mode') || 'intake').trim();
             rcMobileSent = [];
             if ($('rcm-title')) {
-                $('rcm-title').textContent = rcMobileMode === 'notebook'
-                    ? 'ไดโนโมบาย — ถ่ายสมุดจดส่งเข้าคอม'
-                    : 'ไดโนโมบาย — ส่งรูปเข้าคอม';
+                $('rcm-title').textContent = rcMobileMode === 'partBill'
+                    ? 'ไดโนโมบาย — ถ่ายบิลอะไหล่ส่งเข้าคอม'
+                    : rcMobileMode === 'notebook'
+                        ? 'ไดโนโมบาย — ถ่ายสมุดจดส่งเข้าคอม'
+                        : 'ไดโนโมบาย — ส่งรูปเข้าคอม';
             }
             if ($('rcm-status')) {
-                $('rcm-status').textContent = rcMobileMode === 'notebook'
-                    ? 'พร้อมถ่ายรูปหน้าสมุดจดส่งเข้าเครื่องคอมแล้วครับ'
-                    : 'พร้อมถ่ายรูปส่งเข้าเครื่องคอมแล้วครับ';
+                $('rcm-status').textContent = rcMobileMode === 'partBill'
+                    ? 'พร้อมถ่ายรูปบิล/ใบส่งของอะไหล่ส่งเข้าเครื่องคอมแล้วครับ'
+                    : rcMobileMode === 'notebook'
+                        ? 'พร้อมถ่ายรูปหน้าสมุดจดส่งเข้าเครื่องคอมแล้วครับ'
+                        : 'พร้อมถ่ายรูปส่งเข้าเครื่องคอมแล้วครับ';
             }
             $('rcm-session-label').textContent = `ห้องเชื่อมต่อ: ${sid}`;
             $('remote-cam-mobile-view')?.classList.remove('hidden');
@@ -8348,7 +8477,7 @@
                     const img = new Image();
                     img.onload = async () => {
                         const canvas = document.createElement('canvas');
-                        const isNB = rcMobileMode === 'notebook';
+                        const isNB = rcMobileMode === 'notebook' || rcMobileMode === 'partBill';
                         const maxW = isNB ? 1400 : 900;
                         let w = img.width, h = img.height;
                         if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
@@ -8754,6 +8883,293 @@
             showToast(`สร้างงานซ่อมใหม่ ${picked.length} รายการเรียบร้อย!`);
         }
 
+
+        // ==================== FAST PARTS STOCK (+1/-1, COPY ORDER, AI BILL SCAN) ====================
+        function adjustPartStock(partId, delta) {
+            const p = parts.find(x => String(x.id) === String(partId));
+            if (!p) return;
+            const next = Math.max(0, (Number(p.qty) || 0) + Number(delta || 0));
+            p.qty = next;
+            p.updatedAt = Date.now();
+            savePartsToStorage();
+            if (db) {
+                db.collection(PARTS_COLLECTION).doc(String(p.id)).set({ ...p, id: String(p.id) }, { merge: true }).catch(() => {});
+            }
+            populatePartSelect();
+            renderPartsTab();
+            if (typeof renderDashboard === 'function') renderDashboard();
+        }
+
+        function copyLowStockOrderList() {
+            const threshold = getLowStockThreshold();
+            const lowItems = parts.filter(p => (Number(p.qty) || 0) <= threshold);
+            if (!lowItems.length) {
+                showToast('ยังไม่มีอะไหล่ที่ใกล้หมดครับ');
+                return;
+            }
+            const lines = lowItems.map((p, idx) => {
+                const q = Number(p.qty) || 0;
+                const shop = p.shop ? ` (${p.shop})` : '';
+                return `${idx + 1}. ${p.name}${shop} — เหลือ ${q} ชิ้น`;
+            });
+            const msg = `สั่งเพิ่มอะไหล่ร้านไดโนโมบาย (${localISO()})\n` + lines.join('\n');
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                navigator.clipboard.writeText(msg)
+                    .then(() => showToast(`คัดลอกรายการใกล้หมด ${lowItems.length} รายการแล้ว — วางส่ง LINE ได้เลย!`))
+                    .catch(() => { prompt('คัดลอกข้อความนี้ส่ง LINE:', msg); });
+            } else {
+                prompt('คัดลอกข้อความนี้ส่ง LINE:', msg);
+            }
+        }
+
+        let psImageDataUrl = '';
+        let psParsedRows = [];
+
+        function normPartName(s) {
+            return String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+        }
+
+        function findExistingPartByName(name) {
+            const target = normPartName(name);
+            if (!target) return null;
+            return parts.find(p => normPartName(p.name) === target) || null;
+        }
+
+        function openPartScanModal() {
+            psImageDataUrl = '';
+            psParsedRows = [];
+            $('ps-preview-box')?.classList.add('hidden');
+            $('ps-error-box')?.classList.add('hidden');
+            $('ps-loading')?.classList.add('hidden');
+            $('ps-results-wrap')?.classList.add('hidden');
+            if ($('ps-rows-list')) $('ps-rows-list').innerHTML = '';
+            updatePSSaveButton();
+            $('part-scan-modal')?.classList.remove('hidden');
+        }
+
+        function closePartScanModal() {
+            if (rcTarget === 'partBill' && rcSessionId) closeRemoteCamModal();
+            $('part-scan-modal')?.classList.add('hidden');
+        }
+
+        function handlePartBillImageSelect(event) {
+            const file = (event.target.files || [])[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = e => {
+                const img = new Image();
+                img.onload = () => {
+                    const canvas = document.createElement('canvas');
+                    const maxW = 1400;
+                    let w = img.width, h = img.height;
+                    if (w > maxW) { h = Math.round(h * (maxW / w)); w = maxW; }
+                    canvas.width = w; canvas.height = h;
+                    canvas.getContext('2d').drawImage(img, 0, 0, w, h);
+                    psImageDataUrl = canvas.toDataURL('image/jpeg', 0.85);
+                    if ($('ps-preview-img')) $('ps-preview-img').src = psImageDataUrl;
+                    $('ps-preview-box')?.classList.remove('hidden');
+                    $('ps-results-wrap')?.classList.add('hidden');
+                    $('ps-error-box')?.classList.add('hidden');
+                };
+                img.src = e.target.result;
+            };
+            reader.readAsDataURL(file);
+            event.target.value = '';
+        }
+
+        async function analyzePartBillPhoto() {
+            if (!psImageDataUrl) { showToast('กรุณาถ่ายหรือเลือกรูปบิลอะไหล่ก่อนครับ', 'error'); return; }
+            const apiKey = getAIApiKey();
+            if (!apiKey) {
+                const msg = 'ยังไม่ได้ตั้งค่า Gemini API Key — กดปุ่ม "สแกนสมุด" → "ตั้งค่า Key" เพื่อใส่คีย์ก่อนครับ';
+                if ($('ps-error-text')) $('ps-error-text').textContent = msg;
+                $('ps-error-box')?.classList.remove('hidden');
+                showToast(msg, 'error');
+                return;
+            }
+            const btn = $('ps-analyze-btn');
+            if (btn) btn.disabled = true;
+            $('ps-error-box')?.classList.add('hidden');
+            $('ps-loading')?.classList.remove('hidden');
+            $('ps-results-wrap')?.classList.add('hidden');
+
+            try {
+                let base64Data = '';
+                if (psImageDataUrl.startsWith('data:')) {
+                    base64Data = psImageDataUrl.split(',')[1] || '';
+                } else {
+                    const imgResp = await fetch(psImageDataUrl);
+                    const imgBlob = await imgResp.blob();
+                    base64Data = await new Promise((resolve, reject) => {
+                        const fr = new FileReader();
+                        fr.onload = () => resolve(String(fr.result || '').split(',')[1] || '');
+                        fr.onerror = reject;
+                        fr.readAsDataURL(imgBlob);
+                    });
+                }
+                const prompt = `อ่านรายการอะไหล่มือถือจากบิล/ใบส่งของ/ใบเสร็จในภาพนี้ ดึงออกมาให้ครบทุกรายการ
+ตอบเป็น JSON array เท่านั้น (ห้ามมีคำอธิบายเพิ่ม):
+[{"name":"ชื่ออะไหล่พร้อมรุ่น เช่น จอ iPhone 13 แท้แกะ","shop":"ชื่อร้านส่งอะไหล่บนหัวบิลถ้ามีหรือเว้นว่าง","qty":ตัวเลขจำนวนชิ้น,"cost":ตัวเลขราคาทุนต่อชิ้น}]
+หากบิลเขียนราคารวมต่อแถว ให้หารด้วยจำนวนชิ้นเพื่อให้ได้ราคาทุนต่อชิ้น หากอ่านไม่ออกให้เว้นว่าง "" หรือใส่ 0 ห้ามเดามั่ว`;
+
+                const data = await callGeminiAPI(apiKey, [
+                    { text: prompt },
+                    { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
+                ]);
+                const rawText = (data?.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('').trim();
+                const cleaned = rawText.replace(/^```json\s*/i, '').replace(/^```\s*/i, '').replace(/```\s*$/i, '').trim();
+                let parsed = null;
+                const arrMatch = cleaned.match(/\[[\s\S]*\]/);
+                if (arrMatch) parsed = JSON.parse(arrMatch[0]);
+                else {
+                    const objMatch = cleaned.match(/\{[\s\S]*\}/);
+                    if (objMatch) parsed = [JSON.parse(objMatch[0])];
+                }
+                if (!Array.isArray(parsed) || !parsed.length) {
+                    showToast('ไม่พบรายการอะไหล่ในบิลนี้ ลองถ่ายให้ชัดขึ้นครับ', 'error');
+                    psParsedRows = [];
+                } else {
+                    psParsedRows = parsed.map(r => ({
+                        checked: true,
+                        name: String(r.name || '').trim(),
+                        shop: String(r.shop || '').trim(),
+                        qty: Math.max(1, parseInt(r.qty, 10) || 1),
+                        cost: Math.max(0, Number(r.cost) || 0)
+                    }));
+                }
+                renderPartScanRows();
+                $('ps-results-wrap')?.classList.remove('hidden');
+            } catch (err) {
+                const detail = (err && err.message) ? err.message : 'ตรวจสอบ Gemini API Key / เน็ต';
+                if ($('ps-error-text')) $('ps-error-text').textContent = detail;
+                $('ps-error-box')?.classList.remove('hidden');
+                showToast('อ่านบิลไม่สำเร็จ: ' + detail, 'error');
+            } finally {
+                $('ps-loading')?.classList.add('hidden');
+                if (btn) btn.disabled = false;
+            }
+        }
+
+        function togglePSRow(i, val) { if (psParsedRows[i]) { psParsedRows[i].checked = val; renderPartScanRows(); } }
+        function removePSRow(i) { psParsedRows.splice(i, 1); renderPartScanRows(); }
+        function setPSRowField(i, key, val) {
+            if (!psParsedRows[i]) return;
+            psParsedRows[i][key] = val;
+            if (key === 'name') {
+                const badge = $('ps-match-' + i);
+                if (badge) {
+                    const ex = findExistingPartByName(val);
+                    badge.className = ex
+                        ? 'px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800 text-[10px] font-bold'
+                        : 'px-2 py-0.5 rounded-full bg-blue-100 text-blue-800 text-[10px] font-bold';
+                    badge.textContent = ex ? `บวกเพิ่มของเดิม (มีอยู่ ${Number(ex.qty) || 0})` : 'สร้างรายการใหม่';
+                }
+            }
+        }
+
+        function addBlankPartScanRow() {
+            psParsedRows.push({ checked: true, name: '', shop: '', qty: 1, cost: 0 });
+            renderPartScanRows();
+            $('ps-results-wrap')?.classList.remove('hidden');
+        }
+
+        function renderPartScanRows() {
+            const wrap = $('ps-rows-list');
+            if ($('ps-found-count')) $('ps-found-count').textContent = psParsedRows.length;
+            if (!wrap) return;
+            wrap.innerHTML = psParsedRows.map((r, i) => {
+                const ex = findExistingPartByName(r.name);
+                return `
+                    <div class="bg-slate-50 border ${r.checked ? 'border-emerald-300 bg-emerald-50/30' : 'border-slate-200 opacity-70'} rounded-xl p-3 space-y-2 text-xs">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <label class="inline-flex items-center gap-2 font-bold text-slate-800 cursor-pointer">
+                                    <input type="checkbox" ${r.checked ? 'checked' : ''} onchange="togglePSRow(${i}, this.checked)" class="w-4 h-4 accent-emerald-600 rounded">
+                                    <span>รายการที่ ${i + 1}</span>
+                                </label>
+                                <span id="ps-match-${i}" class="px-2 py-0.5 rounded-full ${ex ? 'bg-emerald-100 text-emerald-800' : 'bg-blue-100 text-blue-800'} text-[10px] font-bold">
+                                    ${ex ? `บวกเพิ่มของเดิม (มีอยู่ ${Number(ex.qty) || 0})` : 'สร้างรายการใหม่'}
+                                </span>
+                            </div>
+                            <button type="button" onclick="removePSRow(${i})" class="text-rose-500 hover:text-rose-700 font-semibold">
+                                <i class="fa-solid fa-trash-can"></i> ลบแถว
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-4 gap-2.5">
+                            <label class="block space-y-1 sm:col-span-2">
+                                <span class="block text-[11px] font-semibold text-slate-600">ชื่ออะไหล่ <span class="text-rose-500">*</span></span>
+                                <input type="text" value="${esc(r.name)}" oninput="setPSRowField(${i}, 'name', this.value)" placeholder="เช่น จอ iPhone 13" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white font-semibold">
+                            </label>
+                            <label class="block space-y-1">
+                                <span class="block text-[11px] font-semibold text-slate-600">จำนวนรับเข้า</span>
+                                <input type="number" min="1" value="${r.qty || 1}" oninput="setPSRowField(${i}, 'qty', Math.max(1, Number(this.value) || 1))" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-center font-bold tabular-nums">
+                            </label>
+                            <label class="block space-y-1">
+                                <span class="block text-[11px] font-semibold text-slate-600">ทุน/ชิ้น (฿)</span>
+                                <input type="number" min="0" value="${r.cost || ''}" oninput="setPSRowField(${i}, 'cost', Math.max(0, Number(this.value) || 0))" placeholder="0" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white text-right font-bold tabular-nums">
+                            </label>
+                        </div>
+                        <label class="block space-y-1">
+                            <span class="block text-[11px] font-semibold text-slate-600">ร้านส่ง / หมายเหตุ</span>
+                            <input type="text" value="${esc(r.shop || '')}" oninput="setPSRowField(${i}, 'shop', this.value)" placeholder="ชื่อร้านส่งอะไหล่ (ถ้ามี)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white/90 text-[11px]">
+                        </label>
+                    </div>
+                `;
+            }).join('');
+            updatePSSaveButton();
+        }
+
+        function updatePSSaveButton() {
+            const cnt = psParsedRows.filter(r => r.checked).length;
+            if ($('ps-selected-count')) $('ps-selected-count').textContent = cnt;
+            const btn = $('ps-save-btn');
+            if (btn) btn.disabled = cnt === 0;
+        }
+
+        function applyPartScanToStock() {
+            const picked = psParsedRows.filter(r => r.checked && r.name.trim());
+            if (!picked.length) {
+                showToast('กรุณาเลือกอย่างน้อย 1 รายการที่มีชื่ออะไหล่', 'error');
+                return;
+            }
+            let addedCount = 0;
+            let createdCount = 0;
+            picked.forEach((r, idx) => {
+                const name = r.name.trim();
+                const qty = Math.max(1, Number(r.qty) || 1);
+                const cost = Math.max(0, Number(r.cost) || 0);
+                const shop = (r.shop || '').trim();
+                const ex = findExistingPartByName(name);
+                if (ex) {
+                    ex.qty = (Number(ex.qty) || 0) + qty;
+                    if (cost > 0) ex.cost = cost;
+                    if (shop && !ex.shop) ex.shop = shop;
+                    ex.updatedAt = Date.now() + idx;
+                    if (db) db.collection(PARTS_COLLECTION).doc(String(ex.id)).set({ ...ex, id: String(ex.id) }, { merge: true }).catch(() => {});
+                    addedCount++;
+                } else {
+                    const newPart = {
+                        id: 'PT-' + Date.now().toString(36).toUpperCase() + '-' + idx,
+                        name,
+                        shop,
+                        cost,
+                        qty,
+                        updatedAt: Date.now() + idx
+                    };
+                    parts.unshift(newPart);
+                    if (db) db.collection(PARTS_COLLECTION).doc(String(newPart.id)).set(newPart).catch(() => {});
+                    createdCount++;
+                }
+            });
+            normalizePartsIds();
+            savePartsToStorage();
+            populatePartSelect();
+            renderPartsTab();
+            if (typeof renderDashboard === 'function') renderDashboard();
+            closePartScanModal();
+            showToast(`รับเข้าสต็อกสำเร็จ! บวกเพิ่ม ${addedCount} รายการ / สร้างใหม่ ${createdCount} รายการ`);
+        }
+
         // ==================== EXPOSE PUBLIC API ====================
         Object.assign(window, {
             unlockShopPin, toggleRole, toggleMobileMenu, closeMobileMenu, switchTab, setStatusChip, setListViewMode, openListFullscreen, closeListFullscreen, openCloudModal, closeCloudModal,
@@ -8766,7 +9182,7 @@
             openNewTicketModal, closeTicketModal, editTicket, saveTicket, applyPartCost,
             calcProfitPreview, clearPattern, toggleClaimFields, handleImageUpload,
             handleVideoUpload, toggleVideoRecorder, startRecordingVideo, stopRecordingVideo,
-            closeVideoRecorder, closeDetailModal, viewTicketDetail, deleteTicket, startWarrantyClaimForTicket, deliverClaimAndStartWarranty, addExpense, deleteExpense, openPromptPayModal, closePromptPayModal, handleSlipUpload, confirmTicketPaid, downloadReceiptPNG, openLightbox, renderKBTab, setKBCategory, clearKBSearch, openKBModal, openKBModalFromTicket, closeKBModal, saveKBCase, deleteKBCase, applyKBToNewTicket, updateTicketKBHint, fillTicketFromKBHint, handleKBImageUpload, removeKBPhoto, renderKBPhotoPreviews, openKBDetailModal, closeKBDetailModal, openAIDiagModal, openAIDiagFromSearch, closeAIDiagModal, toggleAIApiSettings, saveAIApiKey, clearAIApiKey, runAIDiagnosis, saveAIDiagnosisToKB, handleAISchematicUpload, removeAISchematicPhoto, toggleSelectKB, toggleSelectAllKB, clearSelectedKB, deleteSelectedKB, openTrashModal, closeTrashModal, setTrashFilter, restoreTrashItem, deleteTrashItemForever, emptyTrashAll, openRemoteCamModal, closeRemoteCamModal, handleRemoteCamUpload, exitRemoteCamMobile, hideToast, resetAndRefreshApp, openNotebookScanModal, closeNotebookScanModal, saveNBApiKey, toggleNBKeyBox, clearNBApiKey, handleNotebookImageSelect, analyzeNotebookPhoto, addBlankNotebookRow, renderNotebookRows, toggleNBRow, removeNBRow, setNBRowField, createTicketsFromNotebook
+            closeVideoRecorder, closeDetailModal, viewTicketDetail, deleteTicket, startWarrantyClaimForTicket, deliverClaimAndStartWarranty, addExpense, deleteExpense, openPromptPayModal, closePromptPayModal, handleSlipUpload, confirmTicketPaid, downloadReceiptPNG, openLightbox, renderKBTab, setKBCategory, clearKBSearch, openKBModal, openKBModalFromTicket, closeKBModal, saveKBCase, deleteKBCase, applyKBToNewTicket, updateTicketKBHint, fillTicketFromKBHint, handleKBImageUpload, removeKBPhoto, renderKBPhotoPreviews, openKBDetailModal, closeKBDetailModal, openAIDiagModal, openAIDiagFromSearch, closeAIDiagModal, toggleAIApiSettings, saveAIApiKey, clearAIApiKey, runAIDiagnosis, saveAIDiagnosisToKB, handleAISchematicUpload, removeAISchematicPhoto, toggleSelectKB, toggleSelectAllKB, clearSelectedKB, deleteSelectedKB, openTrashModal, closeTrashModal, setTrashFilter, restoreTrashItem, deleteTrashItemForever, emptyTrashAll, openRemoteCamModal, closeRemoteCamModal, handleRemoteCamUpload, exitRemoteCamMobile, hideToast, resetAndRefreshApp, openNotebookScanModal, closeNotebookScanModal, saveNBApiKey, toggleNBKeyBox, clearNBApiKey, handleNotebookImageSelect, analyzeNotebookPhoto, addBlankNotebookRow, renderNotebookRows, toggleNBRow, removeNBRow, setNBRowField, createTicketsFromNotebook, adjustPartStock, copyLowStockOrderList, openPartScanModal, closePartScanModal, handlePartBillImageSelect, analyzePartBillPhoto, togglePSRow, removePSRow, setPSRowField, addBlankPartScanRow, applyPartScanToStock
         });
 
         // ==================== INIT ====================
