@@ -17,8 +17,8 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <!-- Font Awesome Icons -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Google Fonts: IBM Plex Sans Thai -->
-    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <!-- Google Fonts: Noto Sans Thai (คมชัดทั้งคอมและมือถือ) -->
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Thai:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     <!-- Firebase Compat SDK (Firestore + Storage + Auth) -->
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
     <script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
@@ -31,7 +31,7 @@
         tailwind.config = {
             theme: {
                 extend: {
-                    fontFamily: { sans: ['IBM Plex Sans Thai', 'sans-serif'] },
+                    fontFamily: { sans: ['Noto Sans Thai', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Tahoma', 'sans-serif'] },
                     colors: {
                         brand: {
                             50: '#eff6ff',
@@ -49,7 +49,32 @@
     </script>
 
     <style>
-        body { font-family: 'IBM Plex Sans Thai', sans-serif; background-color: #f8fafc; color: #1e293b; }
+        body {
+            font-family: 'Noto Sans Thai', -apple-system, BlinkMacSystemFont, 'Segoe UI', Tahoma, sans-serif;
+            background-color: #f1f5f9;
+            color: #0f172a;
+            font-size: 14.5px;
+            line-height: 1.5;
+            -webkit-font-smoothing: subpixel-antialiased;
+            -moz-osx-font-smoothing: auto;
+            text-rendering: optimizeLegibility;
+            font-variant-numeric: tabular-nums;
+        }
+        @media (min-width: 1024px) {
+            body { font-size: 15px; }
+        }
+        /* Boost contrast for faint secondary text so Thai vowels/tone marks stay sharp */
+        .text-slate-400 { color: #64748b !important; }
+        .text-slate-500 { color: #475569 !important; }
+        .text-slate-600 { color: #334155 !important; }
+        .text-slate-700 { color: #1e293b !important; }
+        .text-slate-800 { color: #0f172a !important; }
+        /* Slightly crisper weight & legibility for small UI labels, badges, inputs, and tables */
+        input, select, textarea, button { font-family: inherit; }
+        table th { font-weight: 700 !important; color: #1e293b !important; }
+        .text-xs { font-size: 0.78rem; line-height: 1.35; }
+        .text-\[10px\] { font-size: 11px !important; }
+        .text-\[11px\] { font-size: 11.5px !important; }
         html { overflow-y: scroll; scroll-behavior: smooth; scrollbar-width: auto; scrollbar-color: #64748b #e2e8f0; }
         ::-webkit-scrollbar { width: 12px; height: 10px; }
         ::-webkit-scrollbar-track { background: #e2e8f0; border-radius: 6px; }
@@ -376,7 +401,7 @@
         }, true);
     </script>
 </head>
-<body data-list-view="card" class="antialiased min-h-screen flex flex-col">
+<body data-list-view="card" class="min-h-screen flex flex-col">
 
     <div id="cdn-fallback-note" class="hidden bg-amber-50 border-b border-amber-300 text-amber-900 text-xs px-4 py-2 text-center no-print">
         บางไฟล์เสริมจากภายนอก (ฟอนต์/ไอคอน/คลาวด์) โหลดไม่สำเร็จ ระบบยังเปิดใช้งานโหมดออฟไลน์และบันทึกข้อมูลในเครื่องได้ตามปกติ
