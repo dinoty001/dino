@@ -1955,7 +1955,7 @@
                         </div>
                         <p class="text-slate-500 leading-relaxed">หากใส่ Gemini API Key ระบบจะเรียก AI สดเพื่อวิเคราะห์เจาะจงตามรุ่นและอาการได้ละเอียดขึ้น (เก็บไว้เฉพาะในเครื่องนี้เท่านั้น) หากไม่ใส่หรือออฟไลน์ ระบบจะใช้ฐานวิเคราะห์ในเครื่องให้อัตโนมัติครับ</p>
                         <div class="flex gap-2">
-                            <input type="password" id="ai-api-key-input" placeholder="วาง AIza... Gemini API Key" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:ring-2 focus:ring-violet-500">
+                            <input type="password" id="ai-api-key-input" placeholder="วางคีย์ AQ... หรือ AIza... จาก Google AI Studio" class="flex-1 px-3 py-1.5 rounded-lg border border-slate-300 bg-white text-xs outline-none focus:ring-2 focus:ring-violet-500">
                             <button type="button" onclick="saveAIApiKey()" class="bg-slate-800 hover:bg-slate-900 text-white px-3.5 py-1.5 rounded-lg font-semibold">บันทึก</button>
                         </div>
                     </div>
@@ -2095,18 +2095,28 @@
                         </h3>
                         <p class="text-[11px] sm:text-xs text-zinc-300 mt-0.5">ถ่ายรูปรายการที่จดในสมุด ให้ Gemini AI อ่านลายมือไทยแล้วแปลงเป็นรายการซ่อมอัตโนมัติ</p>
                     </div>
-                    <button type="button" onclick="closeNotebookScanModal()" class="text-zinc-300 hover:text-yellow-300 text-xl transition">
-                        <i class="fa-solid fa-xmark"></i>
-                    </button>
+                    <div class="flex items-center gap-2 shrink-0">
+                        <button type="button" onclick="toggleNBKeyBox()" class="px-2.5 py-1.5 rounded-lg bg-zinc-800 hover:bg-zinc-700 border border-yellow-400/40 text-yellow-300 text-xs font-bold flex items-center gap-1.5 transition" title="เปลี่ยนหรือลบ Gemini API Key">
+                            <i class="fa-solid fa-key"></i><span class="hidden sm:inline">ตั้งค่า Key</span>
+                        </button>
+                        <button type="button" onclick="closeNotebookScanModal()" class="text-zinc-300 hover:text-yellow-300 text-xl transition">
+                            <i class="fa-solid fa-xmark"></i>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="p-4 sm:p-5 overflow-y-auto space-y-4 flex-1 text-sm">
-                    <!-- Inline Gemini API Key notice if missing -->
+                    <!-- Inline Gemini API Key settings box -->
                     <div id="nb-key-box" class="hidden bg-amber-50 border border-amber-300 rounded-xl p-3 space-y-2 text-xs">
-                        <div class="font-bold text-amber-900"><i class="fa-solid fa-key mr-1"></i>ต้องใช้ Gemini API Key เพื่ออ่านลายมือจากรูป (ขอฟรีได้ที่ <a href="https://aistudio.google.com/" target="_blank" rel="noopener" class="underline text-brand-700">Google AI Studio</a>)</div>
-                        <div class="flex gap-2">
-                            <input type="password" id="nb-api-key-input" placeholder="วาง AIza... Gemini API Key" class="flex-1 px-3 py-1.5 rounded-lg border border-amber-300 bg-white outline-none focus:ring-2 focus:ring-yellow-400">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="font-bold text-amber-900"><i class="fa-solid fa-key mr-1"></i>ตั้งค่า Gemini API Key (ขอฟรีได้ที่ <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener" class="underline text-brand-700">Google AI Studio</a>)</div>
+                            <span id="nb-key-status" class="text-[11px] font-semibold text-slate-600"></span>
+                        </div>
+                        <div class="flex flex-wrap sm:flex-nowrap gap-2">
+                            <input type="password" id="nb-api-key-input" placeholder="วางคีย์ AQ... หรือ AIza... จาก Google AI Studio" class="flex-1 min-w-[180px] px-3 py-1.5 rounded-lg border border-amber-300 bg-white outline-none focus:ring-2 focus:ring-yellow-400">
                             <button type="button" onclick="saveNBApiKey()" class="bg-zinc-900 hover:bg-zinc-800 text-yellow-400 px-3.5 py-1.5 rounded-lg font-bold">บันทึก Key</button>
+                            <button type="button" id="nb-clear-key-btn" onclick="clearNBApiKey()" class="hidden bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-200 px-3 py-1.5 rounded-lg font-bold">ลบ Key</button>
+                            <button type="button" onclick="toggleNBKeyBox(false)" class="bg-white hover:bg-slate-100 text-slate-600 border border-slate-300 px-2.5 py-1.5 rounded-lg font-semibold">ปิด</button>
                         </div>
                     </div>
 
@@ -7567,13 +7577,7 @@
 รุ่นเครื่อง: ${model || 'ไม่ระบุ'}
 อาการเสีย: ${symptom}
 ข้อมูลเพิ่มเติม: ${extra || '-'}`;
-                    const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                        method: 'POST',
-                        headers: { 'Content-Type': 'application/json' },
-                        body: JSON.stringify({ contents: [{ parts: [{ text: prompt }] }], generationConfig: { temperature: 0.3 } })
-                    });
-                    if (!resp.ok) throw new Error('API error ' + resp.status);
-                    const data = await resp.json();
+                    const data = await callGeminiAPI(apiKey, [{ text: prompt }], 0.3);
                     const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
                     const jsonMatch = rawText.match(/\{[\s\S]*\}/);
                     if (jsonMatch) {
@@ -8219,8 +8223,9 @@
             $('nb-rows-list').innerHTML = '';
             updateNBCreateButton();
             const hasKey = !!getAIApiKey();
+            updateNBKeyStatus();
             $('nb-key-box')?.classList.toggle('hidden', hasKey);
-            if (!hasKey && $('nb-api-key-input')) $('nb-api-key-input').value = '';
+            if ($('nb-api-key-input')) $('nb-api-key-input').value = '';
             $('notebook-scan-modal')?.classList.remove('hidden');
         }
 
@@ -8229,13 +8234,47 @@
             $('notebook-scan-modal')?.classList.add('hidden');
         }
 
+        function updateNBKeyStatus() {
+            const k = getAIApiKey();
+            const st = $('nb-key-status');
+            const clrBtn = $('nb-clear-key-btn');
+            if (st) {
+                st.textContent = k ? `ใช้อยู่: ${k.slice(0, 6)}...${k.slice(-4)}` : 'ยังไม่ได้ตั้งค่า';
+                st.className = k ? 'text-[11px] font-bold text-emerald-700' : 'text-[11px] font-semibold text-rose-600';
+            }
+            if (clrBtn) clrBtn.classList.toggle('hidden', !k);
+        }
+
+        function toggleNBKeyBox(forceState) {
+            const box = $('nb-key-box');
+            if (!box) return;
+            const show = typeof forceState === 'boolean' ? forceState : box.classList.contains('hidden');
+            box.classList.toggle('hidden', !show);
+            if (show) {
+                updateNBKeyStatus();
+                if ($('nb-api-key-input')) {
+                    $('nb-api-key-input').value = '';
+                    $('nb-api-key-input').focus();
+                }
+            }
+        }
+
         function saveNBApiKey() {
-            const val = ($('nb-api-key-input')?.value || '').trim();
+            const val = ($('nb-api-key-input')?.value || '').trim().replace(/^["']|["']$/g, '');
             if (!val) { showToast('กรุณาวาง Gemini API Key ก่อนครับ', 'error'); return; }
             try { localStorage.setItem(AI_KEY_STORAGE, val); } catch (_) {}
+            updateNBKeyStatus();
             $('nb-key-box')?.classList.add('hidden');
             if (typeof updateAIModeBadge === 'function') updateAIModeBadge();
-            showToast('บันทึก Gemini API Key แล้ว');
+            showToast('บันทึก Gemini API Key ใหม่แล้ว');
+        }
+
+        function clearNBApiKey() {
+            try { localStorage.removeItem(AI_KEY_STORAGE); } catch (_) {}
+            if ($('nb-api-key-input')) $('nb-api-key-input').value = '';
+            updateNBKeyStatus();
+            if (typeof updateAIModeBadge === 'function') updateAIModeBadge();
+            showToast('ลบ Gemini API Key ออกแล้ว');
         }
 
         function handleNotebookImageSelect(event) {
@@ -8260,6 +8299,44 @@
             };
             reader.readAsDataURL(file);
             event.target.value = '';
+        }
+
+        const GEMINI_API_MODELS = ['gemini-helium', 'gemini-3.5-flash-lite', 'gemini-3.8-flash'];
+
+        async function callGeminiAPI(apiKey, parts, temperature = 0.2) {
+            const cleanKey = String(apiKey || '').trim().replace(/^["']|["']$/g, '');
+            if (!cleanKey) throw new Error('ยังไม่ได้ใส่ Gemini API Key');
+            let lastErr = '';
+            for (const modelName of GEMINI_API_MODELS) {
+                const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${modelName}:generateContent`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-goog-api-key': cleanKey
+                    },
+                    body: JSON.stringify({
+                        contents: [{ parts }],
+                        generationConfig: { temperature }
+                    })
+                });
+                if (resp.ok) return await resp.json();
+                let errMsg = '';
+                try {
+                    const errData = await resp.json();
+                    errMsg = errData?.error?.message || '';
+                } catch (_) {}
+                lastErr = `HTTP ${resp.status}${errMsg ? ': ' + errMsg : ''}`;
+                if (resp.status === 400 && /api.?key/i.test(errMsg)) {
+                    throw new Error('API Key ไม่ถูกต้อง กรุณาคัดลอกรหัส AQ... หรือ AIza... จาก Google AI Studio มาวางใหม่อีกครั้ง');
+                }
+                if (resp.status === 403 && /api.?key|permission|denied/i.test(errMsg)) {
+                    throw new Error('API Key ไม่มีสิทธิ์ใช้งาน (' + (errMsg || '403') + ')');
+                }
+                // Try next model if retired/not found or temporarily overloaded/rate-limited
+                if (resp.status === 404 || resp.status === 429 || resp.status === 503 || resp.status === 400) continue;
+                break;
+            }
+            throw new Error(lastErr || 'ไม่สามารถเชื่อมต่อ Gemini API ได้');
         }
 
         async function analyzeNotebookPhoto() {
@@ -8306,21 +8383,10 @@
 [{"custName":"","custPhone":"","model":"","imei":"","pin":"","repairDetails":"","charge":0,"depositAmount":0,"dateReceived":"","warrantyDays":0,"note":""}]
 หากอ่านช่องไหนไม่ออกให้เว้นว่าง "" หรือใส่ 0 ห้ามเดาข้อมูลมั่ว`;
 
-                const resp = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${encodeURIComponent(apiKey)}`, {
-                    method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
-                    body: JSON.stringify({
-                        contents: [{
-                            parts: [
-                                { text: prompt },
-                                { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
-                            ]
-                        }],
-                        generationConfig: { temperature: 0.1 }
-                    })
-                });
-                if (!resp.ok) throw new Error('API ' + resp.status);
-                const data = await resp.json();
+                const data = await callGeminiAPI(apiKey, [
+                    { text: prompt },
+                    { inline_data: { mime_type: 'image/jpeg', data: base64Data } }
+                ], 0.1);
                 const rawText = data?.candidates?.[0]?.content?.parts?.[0]?.text || '';
                 const arrMatch = rawText.match(/\[[\s\S]*\]/);
                 if (!arrMatch) throw new Error('No JSON array found');
@@ -8351,7 +8417,8 @@
                 renderNotebookRows();
                 $('nb-results-wrap')?.classList.remove('hidden');
             } catch (err) {
-                showToast('อ่านรูปไม่สำเร็จ (ตรวจสอบ Gemini API Key / เน็ต หรือความชัดของรูป)', 'error');
+                const detail = (err && err.message) ? err.message : 'ตรวจสอบ Gemini API Key / เน็ต';
+                showToast('อ่านรูปไม่สำเร็จ: ' + detail, 'error');
             } finally {
                 $('nb-loading')?.classList.add('hidden');
                 if (btn) btn.disabled = false;
@@ -8475,7 +8542,7 @@
             openNewTicketModal, closeTicketModal, editTicket, saveTicket, applyPartCost,
             calcProfitPreview, clearPattern, toggleClaimFields, handleImageUpload,
             handleVideoUpload, toggleVideoRecorder, startRecordingVideo, stopRecordingVideo,
-            closeVideoRecorder, closeDetailModal, viewTicketDetail, deleteTicket, startWarrantyClaimForTicket, deliverClaimAndStartWarranty, addExpense, deleteExpense, openPromptPayModal, closePromptPayModal, handleSlipUpload, confirmTicketPaid, downloadReceiptPNG, openLightbox, renderKBTab, setKBCategory, clearKBSearch, openKBModal, openKBModalFromTicket, closeKBModal, saveKBCase, deleteKBCase, applyKBToNewTicket, updateTicketKBHint, fillTicketFromKBHint, handleKBImageUpload, removeKBPhoto, renderKBPhotoPreviews, openKBDetailModal, closeKBDetailModal, openAIDiagModal, openAIDiagFromSearch, closeAIDiagModal, toggleAIApiSettings, saveAIApiKey, clearAIApiKey, runAIDiagnosis, saveAIDiagnosisToKB, handleAISchematicUpload, removeAISchematicPhoto, toggleSelectKB, toggleSelectAllKB, clearSelectedKB, deleteSelectedKB, openTrashModal, closeTrashModal, setTrashFilter, restoreTrashItem, deleteTrashItemForever, emptyTrashAll, openRemoteCamModal, closeRemoteCamModal, handleRemoteCamUpload, exitRemoteCamMobile, openNotebookScanModal, closeNotebookScanModal, saveNBApiKey, handleNotebookImageSelect, analyzeNotebookPhoto, addBlankNotebookRow, renderNotebookRows, toggleNBRow, removeNBRow, setNBRowField, createTicketsFromNotebook
+            closeVideoRecorder, closeDetailModal, viewTicketDetail, deleteTicket, startWarrantyClaimForTicket, deliverClaimAndStartWarranty, addExpense, deleteExpense, openPromptPayModal, closePromptPayModal, handleSlipUpload, confirmTicketPaid, downloadReceiptPNG, openLightbox, renderKBTab, setKBCategory, clearKBSearch, openKBModal, openKBModalFromTicket, closeKBModal, saveKBCase, deleteKBCase, applyKBToNewTicket, updateTicketKBHint, fillTicketFromKBHint, handleKBImageUpload, removeKBPhoto, renderKBPhotoPreviews, openKBDetailModal, closeKBDetailModal, openAIDiagModal, openAIDiagFromSearch, closeAIDiagModal, toggleAIApiSettings, saveAIApiKey, clearAIApiKey, runAIDiagnosis, saveAIDiagnosisToKB, handleAISchematicUpload, removeAISchematicPhoto, toggleSelectKB, toggleSelectAllKB, clearSelectedKB, deleteSelectedKB, openTrashModal, closeTrashModal, setTrashFilter, restoreTrashItem, deleteTrashItemForever, emptyTrashAll, openRemoteCamModal, closeRemoteCamModal, handleRemoteCamUpload, exitRemoteCamMobile, openNotebookScanModal, closeNotebookScanModal, saveNBApiKey, toggleNBKeyBox, clearNBApiKey, handleNotebookImageSelect, analyzeNotebookPhoto, addBlankNotebookRow, renderNotebookRows, toggleNBRow, removeNBRow, setNBRowField, createTicketsFromNotebook
         });
 
         // ==================== INIT ====================
