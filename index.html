@@ -3488,6 +3488,12 @@
                 if (db && typeof syncFromCloud === 'function') {
                     await syncFromCloud(false).catch(() => {});
                 }
+                // Remember the current tab so reload stays on the same page
+                try {
+                    const activeView = Array.from(document.querySelectorAll('[id^="view-"]')).find(el => !el.classList.contains('hidden'));
+                    const tabId = activeView ? activeView.id.replace(/^view-/, '') : '';
+                    if (tabId) sessionStorage.setItem('dino_restore_tab', tabId);
+                } catch (_) {}
                 // Hard reload cleanly with cache-busting query param (preserves localStorage & auth)
                 setTimeout(() => {
                     location.replace(`${location.origin}${location.pathname}?r=${Date.now()}`);
@@ -9247,6 +9253,13 @@
             applyListViewMode(getListViewMode());
             applyRole();
             renderAll();
+            try {
+                const _restoreTab = sessionStorage.getItem('dino_restore_tab');
+                if (_restoreTab) {
+                    sessionStorage.removeItem('dino_restore_tab');
+                    if (typeof switchTab === 'function') switchTab(_restoreTab);
+                }
+            } catch (_) {}
             initFirebase();
             if ('serviceWorker' in navigator && /^https?:$/.test(location.protocol)) {
                 navigator.serviceWorker.register('./sw.js').catch(() => {});
