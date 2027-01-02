@@ -220,11 +220,8 @@
             main .shadow-sm { box-shadow: 0 1px 2px rgba(18, 59, 48, 0.06); }
             button, select { touch-action: manipulation; }
             :focus-visible { outline: 3px solid #3b82f6; outline-offset: 2px; }
-            header { background: #18181b !important; }
-            header > div:last-child { background: #18181b !important; border-color: #1d4ed8 !important; }
             header .tab-btn { border: 0 !important; border-radius: 12px; }
-            header .tab-btn.active-tab { background: #facc15 !important; box-shadow: 0 2px 8px rgba(250, 204, 21, 0.35); color: #18181b !important; font-weight: 700; }
-            #btn-new-ticket { background: #3b82f6; color: #fff; font-weight: 600; }
+            #btn-new-ticket { color: #fff; font-weight: 600; }
             #cloud-modal > .relative, #part-modal > form { max-height: 90dvh; overflow-y: auto; }
 
             /* Stats bar */
@@ -297,10 +294,8 @@
             header .header-inner { flex-direction: column; align-items: stretch; }
             header .header-actions { flex-direction: row; justify-content: flex-start; }
             #btn-new-ticket { width: 100%; justify-content: center; padding: 12px; }
-            #mobile-nav-drawer { background: #27272a !important; border-top: 2px solid #facc15; }
             header .tab-bar { flex-direction: column; align-items: stretch; padding: 12px; overflow: visible; }
             header .tab-btn { font-size: 14px; padding: 11px 12px; }
-            header .tab-btn.active-tab { background: #facc15 !important; box-shadow: 0 2px 10px rgba(250, 204, 21, 0.4) !important; color: #18181b !important; font-weight: 700 !important; }
         }
 
         @media screen and (max-width: 1023px) {
@@ -352,15 +347,7 @@
             }
             header .tab-btn i { color: #475569; }
             header .tab-btn:hover { background: #e2e8f0; color: #0f172a !important; }
-            header .tab-btn.active-tab {
-                background: #2563eb !important;
-                color: #ffffff !important;
-                border-color: #1d4ed8 !important;
-                box-shadow: 0 2px 8px rgba(37, 99, 235, 0.32) !important;
-            }
-            header .tab-btn.active-tab i { color: #18181b !important; }
             header .tab-btn #tickets-tab-badge { background: #e2e8f0; color: #1e293b; }
-            header .tab-btn.active-tab #tickets-tab-badge { background: #18181b; color: #facc15; }
             header .tab-btn i { font-size: 13px; }
             #tickets-tab-badge, #claims-tab-badge {
                 position: static;
@@ -602,11 +589,11 @@
         header, header.bg-brand-900 { border-bottom-color: var(--cm-border) !important; box-shadow: 0 4px 18px rgba(79, 70, 229, 0.08) !important; }
         header h1 { color: #4338ca !important; }
         header #mobile-nav-drawer { background: #f8f8ff !important; border-color: var(--cm-border) !important; }
-        header #mobile-nav-drawer .tab-btn { background: #ffffff !important; border: 1px solid var(--cm-border-strong) !important; color: #3730a3 !important; }
-        header #mobile-nav-drawer .tab-btn i { color: #6366f1 !important; }
-        header #mobile-nav-drawer .tab-btn.active-tab { background: var(--grad) !important; border-color: transparent !important; color: #ffffff !important; box-shadow: 0 4px 12px rgba(99, 70, 229, 0.35) !important; }
-        header #mobile-nav-drawer .tab-btn.active-tab :is(i, span:not([id])) { color: #ffffff !important; }
-        header #mobile-nav-drawer .tab-btn.active-tab span[id] { background: #ffffff !important; color: #4338ca !important; }
+        header .tab-btn, header #mobile-nav-drawer .tab-btn { background: #ffffff !important; border: 1px solid var(--cm-border-strong) !important; color: #3730a3 !important; font-weight: 600 !important; }
+        header .tab-btn i, header #mobile-nav-drawer .tab-btn i { color: #6366f1 !important; }
+        header .tab-btn.active-tab, header #mobile-nav-drawer .tab-btn.active-tab { background: var(--grad) !important; border-color: transparent !important; color: #ffffff !important; font-weight: 700 !important; box-shadow: 0 4px 12px rgba(99, 70, 229, 0.35) !important; }
+        header .tab-btn.active-tab :is(i, span:not([id])), header #mobile-nav-drawer .tab-btn.active-tab :is(i, span:not([id])) { color: #ffffff !important; }
+        header .tab-btn.active-tab span[id], header #mobile-nav-drawer .tab-btn.active-tab span[id] { background: #ffffff !important; color: #4338ca !important; }
 
         /* ปุ่มหลัก */
         button.bg-brand-700, button.bg-brand-600, button.bg-blue-600, button.bg-yellow-400, a.bg-yellow-400, #btn-new-ticket {
@@ -626,6 +613,9 @@
         main table th { color: #3730a3 !important; }
         input:focus, select:focus, textarea:focus { border-color: #818cf8 !important; }
         :focus-visible { outline: 2px solid #6366f1; outline-offset: 2px; }
+        /* โหมดเปิดรับ/แก้ไขใบเคลมประกัน: แสดงเฉพาะบล็อกเครื่องรับเคลมประกัน */
+        #ticket-modal.claim-only-mode #ticket-form > :not(#claim-section-wrapper):not(.ticket-form-footer) { display: none !important; }
+        #ticket-modal.claim-only-mode #claim-section-wrapper { margin-top: 0 !important; }
     </style>
 
 </head>
@@ -1616,36 +1606,6 @@
                 </div>
             </div>
 
-            <!-- Compact Wholesale KPI Summary Strip -->
-            <div class="grid grid-cols-3 sm:grid-cols-5 gap-2">
-                <div class="bg-white rounded-xl border border-slate-200 px-2.5 py-2 shadow-sm flex items-center justify-between gap-1.5">
-                    <div class="min-w-0">
-                        <div class="text-[10px] font-semibold text-slate-500 truncate">ร้านส่ง</div>
-                        <div id="dl-kpi-shops" class="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums leading-tight">0</div>
-                    </div>
-                    <i class="fa-solid fa-store text-yellow-500 text-xs shrink-0"></i>
-                </div>
-                <div class="bg-white rounded-xl border border-slate-200 px-2.5 py-2 shadow-sm flex items-center justify-between gap-1.5">
-                    <div class="min-w-0">
-                        <div class="text-[10px] font-semibold text-slate-500 truncate">งาน / รอ</div>
-                        <div class="text-base sm:text-lg font-extrabold text-slate-900 tabular-nums leading-tight"><span id="dl-kpi-jobs">0</span><span class="text-[10px] font-bold text-amber-600 ml-1">(<span id="dl-kpi-pending">0</span>)</span></div>
-                    </div>
-                    <i class="fa-solid fa-list-check text-slate-400 text-xs shrink-0"></i>
-                </div>
-                <div class="owner-only bg-rose-50 rounded-xl border border-rose-200 px-2.5 py-2 shadow-sm">
-                    <div class="text-[10px] font-semibold text-rose-700 truncate">ค้างจ่าย</div>
-                    <div id="dl-kpi-unpaid" class="text-sm sm:text-base font-extrabold text-rose-600 tabular-nums leading-tight truncate">฿0</div>
-                </div>
-                <div class="owner-only bg-emerald-50 rounded-xl border border-emerald-200 px-2.5 py-2 shadow-sm">
-                    <div class="text-[10px] font-semibold text-emerald-700 truncate">รับแล้ว</div>
-                    <div id="dl-kpi-paid" class="text-sm sm:text-base font-extrabold text-emerald-600 tabular-nums leading-tight truncate">฿0</div>
-                </div>
-                <div class="owner-only bg-indigo-50 rounded-xl border border-indigo-200 px-2.5 py-2 shadow-sm col-span-2 sm:col-span-1">
-                    <div class="text-[10px] font-semibold text-indigo-700 truncate">กำไรสุทธิ</div>
-                    <div id="dl-kpi-profit" class="text-sm sm:text-base font-extrabold text-indigo-700 tabular-nums leading-tight truncate">฿0</div>
-                </div>
-            </div>
-
             <!-- Per-Shop Summary Cards (visible when viewing ALL shops) -->
             <div id="dealer-summary-section" class="space-y-1.5">
                 <div class="flex items-center justify-between px-0.5">
@@ -1787,14 +1747,16 @@
                             <button type="button" onclick="setDealerDatePreset('TODAY')" class="px-2.5 py-1 rounded-full border border-slate-300 bg-slate-50 hover:bg-amber-50 text-[11px] font-semibold">วันนี้</button>
                             <button type="button" onclick="setDealerDatePreset('MONTH')" class="px-2.5 py-1 rounded-full border border-slate-300 bg-slate-50 hover:bg-amber-50 text-[11px] font-semibold">เดือนนี้</button>
                         </div>
-                        <div class="grid grid-cols-2 gap-2">
+                        <div class="space-y-2">
                             <div>
-                                <label class="block text-[10px] text-slate-500 mb-0.5">ตั้งแต่วันที่</label>
-                                <input type="date" id="dealer-date-from" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">
+                                <label class="block text-[10px] text-slate-500 mb-0.5">ตั้งแต่วันที่ (วัน/เดือน/พ.ศ.)</label>
+                                <input type="hidden" id="dealer-date-from">
+                                <div id="dealer-date-from-picker" class="th-date"></div>
                             </div>
                             <div>
-                                <label class="block text-[10px] text-slate-500 mb-0.5">ถึงวันที่</label>
-                                <input type="date" id="dealer-date-to" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs">
+                                <label class="block text-[10px] text-slate-500 mb-0.5">ถึงวันที่ (วัน/เดือน/พ.ศ.)</label>
+                                <input type="hidden" id="dealer-date-to">
+                                <div id="dealer-date-to-picker" class="th-date"></div>
                             </div>
                         </div>
                     </div>
@@ -2105,15 +2067,19 @@
                                 </div>
                                 <div>
                                     <label class="block text-xs font-medium text-slate-600 mb-1">ระยะรับประกัน</label>
-                                    <select id="warranty-days" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
-                                        <option value="0">ไม่รับประกัน</option>
-                                        <option value="7">7 วัน</option>
-                                        <option value="15">15 วัน</option>
-                                        <option value="30" selected>30 วัน (1 เดือน)</option>
-                                        <option value="90">90 วัน (3 เดือน)</option>
-                                        <option value="180">180 วัน (6 เดือน)</option>
-                                        <option value="365">365 วัน (1 ปี)</option>
-                                    </select>
+                                    <div class="flex gap-2">
+                                        <select id="warranty-days" onchange="$('warranty-days-custom').classList.toggle('hidden', this.value !== '__CUSTOM__')" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                                            <option value="0">ไม่รับประกัน</option>
+                                            <option value="7">7 วัน</option>
+                                            <option value="15">15 วัน</option>
+                                            <option value="30" selected>30 วัน (1 เดือน)</option>
+                                            <option value="90">90 วัน (3 เดือน)</option>
+                                            <option value="180">180 วัน (6 เดือน)</option>
+                                            <option value="365">365 วัน (1 ปี)</option>
+                                            <option value="__CUSTOM__">กำหนดเอง (วัน)...</option>
+                                        </select>
+                                        <input type="number" id="warranty-days-custom" min="0" placeholder="จำนวนวัน" class="hidden w-28 px-2.5 py-2 rounded-lg border border-indigo-400 bg-white text-sm font-bold text-right">
+                                    </div>
                                 </div>
                             </div>
                             <div class="space-y-3">
@@ -2129,56 +2095,111 @@
                                 </div>
                             </div>
 
-                            <!-- Warranty Claim Section -->
-                            <div class="bg-amber-50/80 border border-amber-200 rounded-xl p-3 space-y-2.5">
-                                <div class="flex flex-wrap items-center justify-between gap-2">
-                                    <label class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-900 cursor-pointer">
-                                        <input type="checkbox" id="is-warranty-claim" onchange="toggleClaimFields()" class="rounded border-amber-400 text-amber-600 focus:ring-amber-500">
-                                        <i class="fa-solid fa-rotate-left"></i> เครื่องรับเคลมประกัน (นับประกันใหม่หลังเคลม)
-                                    </label>
-                                    <span id="claim-count-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900">เคลมครั้งที่ 0</span>
+                        </div>
+                    </div>
+
+                    <!-- Warranty Claim Section (direct child so claim-only mode shows only this block) -->
+                    <div id="claim-section-wrapper" class="bg-amber-50/80 border border-amber-200 rounded-xl p-3 sm:p-4 space-y-3">
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <label class="inline-flex items-center gap-2 text-xs sm:text-sm font-bold text-amber-900 cursor-pointer">
+                                <input type="checkbox" id="is-warranty-claim" onchange="toggleClaimFields()" class="rounded border-amber-400 text-amber-600 focus:ring-amber-500">
+                                <i class="fa-solid fa-rotate-left"></i> เครื่องรับเคลมประกัน (นับประกันใหม่หลังเคลม)
+                            </label>
+                            <span id="claim-count-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900">เคลมครั้งที่ 0</span>
+                        </div>
+                        <div id="claim-fields-panel" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5 pt-1">
+                            <div>
+                                <label class="block text-[11px] font-semibold text-amber-900 mb-1">วันที่เอามาเคลม (วัน/เดือน/พ.ศ.)</label>
+                                <input type="hidden" id="claim-date-in">
+                                <div id="claim-date-in-picker" class="th-date"></div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-semibold text-amber-900 mb-1">วันที่มารับเครื่องหลังซ่อมเคลมเสร็จ (วัน/เดือน/พ.ศ.)</label>
+                                <input type="hidden" id="claim-date-out">
+                                <div id="claim-date-out-picker" class="th-date"></div>
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-medium text-amber-900 mb-1">อ้างอิงบิลเดิม</label>
+                                <input type="text" id="claim-ref-ticket-id" placeholder="เช่น REP-6912-101" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs">
+                            </div>
+                            <div>
+                                <label class="block text-[11px] font-medium text-amber-900 mb-1">ประกันใหม่หลังเคลม (วัน)</label>
+                                <div class="flex gap-1.5">
+                                    <select id="claim-warranty-days" onchange="$('claim-warranty-days-custom').classList.toggle('hidden', this.value !== '__CUSTOM__')" class="flex-1 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs">
+                                        <option value="0">ไม่นับใหม่</option>
+                                        <option value="7">7 วัน</option>
+                                        <option value="15">15 วัน</option>
+                                        <option value="30" selected>30 วัน (1 เดือน)</option>
+                                        <option value="90">90 วัน (3 เดือน)</option>
+                                        <option value="180">180 วัน (6 เดือน)</option>
+                                        <option value="365">365 วัน (1 ปี)</option>
+                                        <option value="__CUSTOM__">กำหนดเอง (วัน)...</option>
+                                    </select>
+                                    <input type="number" id="claim-warranty-days-custom" min="0" placeholder="วัน" class="hidden w-20 px-2 py-1.5 rounded-lg border border-amber-400 bg-white text-xs font-bold text-right">
                                 </div>
-                                <div id="claim-fields-panel" class="hidden grid grid-cols-1 sm:grid-cols-3 gap-2.5 pt-1">
-                                    <div>
-                                        <label class="block text-[11px] font-medium text-amber-900 mb-1">อ้างอิงบิลเดิม</label>
-                                        <input type="text" id="claim-ref-ticket-id" placeholder="เช่น REP-6912-101" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs">
-                                    </div>
-                                    <div>
-                                        <label class="block text-[11px] font-medium text-amber-900 mb-1">ประกันใหม่หลังเคลม (วัน)</label>
-                                        <select id="claim-warranty-days" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs">
-                                            <option value="0">ไม่นับใหม่</option>
-                                            <option value="7">7 วัน</option>
-                                            <option value="15">15 วัน</option>
-                                            <option value="30" selected>30 วัน (1 เดือน)</option>
-                                            <option value="90">90 วัน (3 เดือน)</option>
-                                            <option value="180">180 วัน (6 เดือน)</option>
-                                            <option value="365">365 วัน (1 ปี)</option>
-                                        </select>
-                                    </div>
-                                    <div>
-                                        <label class="block text-[11px] font-medium text-amber-900 mb-1">หมายเหตุการเคลม</label>
-                                        <input type="text" id="claim-note" placeholder="เช่น เปลี่ยนจอชุดใหม่ให้" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs">
-                                    </div>
-                                    <div class="sm:col-span-3 flex flex-wrap items-center justify-between gap-2 bg-amber-100/60 border border-amber-200 rounded-lg px-3 py-2 text-xs">
-                                        <div class="flex items-center gap-2">
-                                            <span class="font-semibold text-amber-950">นโยบายประกันหลังเคลม:</span>
-                                            <select id="claim-warranty-policy" class="px-2 py-1 rounded border border-amber-300 bg-white text-xs">
-                                                <option value="RESET_SELECTED">รีเซ็ตเริ่มนับใหม่ตามจำนวนวันที่เลือก</option>
-                                                <option value="EXTEND_15">ต่ออายุจากประกันเดิม +15 วัน</option>
-                                                <option value="EXTEND_30">ต่ออายุจากประกันเดิม +30 วัน</option>
-                                                <option value="NONE">ไม่นับประกันใหม่หลังเคลม</option>
-                                            </select>
-                                        </div>
-                                        <span class="text-[11px] text-amber-900">* เริ่มนับเมื่อสถานะเป็น "ซ่อมเสร็จ/ส่งมอบแล้ว"</span>
-                                    </div>
-                                    <div class="owner-only sm:col-span-3 bg-rose-50 border border-rose-200 rounded-lg p-2.5 flex flex-wrap items-center justify-between gap-2">
-                                        <div>
-                                            <label for="claim-cost" class="block text-[11px] font-bold text-rose-900">ทุนในการเคลม (บาท) — หักลบกับกำไรที่ได้</label>
-                                            <span class="text-[11px] text-rose-700">ระบบจะนำทุนเคลมนี้ไปหักลบจากกำไรรวมและสรุปรายปี</span>
-                                        </div>
-                                        <input type="number" id="claim-cost" oninput="calcProfitPreview()" min="0" placeholder="0" class="w-36 px-3 py-1.5 rounded-lg border border-rose-300 bg-white text-sm font-bold text-rose-700 text-right">
+                            </div>
+                            <div class="sm:col-span-2">
+                                <label class="block text-[11px] font-medium text-amber-900 mb-1">หมายเหตุการเคลม</label>
+                                <input type="text" id="claim-note" placeholder="เช่น เปลี่ยนจอชุดใหม่ให้" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs">
+                            </div>
+                            <div class="sm:col-span-2 flex flex-wrap items-center justify-between gap-2 bg-amber-100/60 border border-amber-200 rounded-lg px-3 py-2 text-xs">
+                                <div class="flex flex-wrap items-center gap-2">
+                                    <span class="font-semibold text-amber-950">นโยบายประกันหลังเคลม:</span>
+                                    <select id="claim-warranty-policy" class="px-2 py-1 rounded border border-amber-300 bg-white text-xs">
+                                        <option value="RESET_SELECTED">รีเซ็ตเริ่มนับใหม่ตามจำนวนวันที่เลือก</option>
+                                        <option value="EXTEND_15">ต่ออายุจากประกันเดิม +15 วัน</option>
+                                        <option value="EXTEND_30">ต่ออายุจากประกันเดิม +30 วัน</option>
+                                        <option value="NONE">ไม่นับประกันใหม่หลังเคลม</option>
+                                    </select>
+                                </div>
+                                <span class="text-[11px] text-amber-900">* เริ่มนับเมื่อสถานะเป็น "ซ่อมเสร็จ/ส่งมอบแล้ว"</span>
+                            </div>
+                            <div class="sm:col-span-2 bg-white p-4 rounded-xl border border-slate-200 space-y-3">
+                                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                    <h4 class="text-sm font-bold text-brand-800 flex items-center gap-2">
+                                        <i class="fa-solid fa-camera"></i> รูปถ่าย &amp; วิดีโอหลักฐานการเคลม
+                                    </h4>
+                                    <div class="flex flex-wrap gap-2">
+                                        <label class="cursor-pointer bg-brand-600 hover:bg-brand-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+                                            <i class="fa-solid fa-camera"></i> ถ่ายรูป
+                                            <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleImageUpload(event, 'postClaim')">
+                                        </label>
+                                        <label class="cursor-pointer bg-slate-700 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+                                            <i class="fa-solid fa-images"></i> เลือกรูป
+                                            <input type="file" accept="image/*" multiple class="hidden" onchange="handleImageUpload(event, 'postClaim')">
+                                        </label>
+                                        <button type="button" onclick="openRemoteCamModal('postClaim')" class="bg-yellow-400 hover:bg-yellow-300 text-zinc-950 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                                            <i class="fa-solid fa-qrcode"></i> สแกนถ่ายจากมือถือ
+                                        </button>
+                                        <button type="button" onclick="toggleVideoRecorder('postClaim')" class="bg-rose-600 hover:bg-rose-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+                                            <i class="fa-solid fa-video"></i> อัดวิดีโอสด
+                                        </button>
+                                        <label class="cursor-pointer bg-indigo-600 hover:bg-indigo-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+                                            <i class="fa-solid fa-film"></i> เลือกคลิป
+                                            <input type="file" accept="video/*" class="hidden" onchange="handleVideoUpload(event, 'postClaim')">
+                                        </label>
                                     </div>
                                 </div>
+                                <div id="claim-video-recorder-box" class="hidden bg-slate-900 p-3 rounded-xl space-y-2">
+                                    <video id="claim-video-preview-live" autoplay muted playsinline class="w-full max-h-56 rounded-lg bg-black"></video>
+                                    <div class="flex items-center justify-between">
+                                        <span id="claim-video-rec-timer" class="text-xs text-rose-400 font-bold">พร้อมบันทึก (สูงสุด 30 วิ / 3MB)</span>
+                                        <div class="flex gap-2">
+                                            <button type="button" id="btn-claim-start-rec" onclick="startRecordingVideo()" class="bg-emerald-600 text-white px-3 py-1 rounded-lg text-xs font-medium">เริ่มอัด</button>
+                                            <button type="button" id="btn-claim-stop-rec" onclick="stopRecordingVideo()" disabled class="bg-rose-600 text-white px-3 py-1 rounded-lg text-xs font-medium opacity-50">หยุดอัด</button>
+                                            <button type="button" onclick="closeVideoRecorder()" class="bg-slate-700 text-white px-3 py-1 rounded-lg text-xs">ปิด</button>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div id="claim-evidence-preview" class="flex flex-wrap gap-2"></div>
+                                <div id="claim-video-preview" class="flex flex-wrap gap-2"></div>
+                            </div>
+                            <div class="owner-only sm:col-span-2 bg-rose-50 border border-rose-200 rounded-lg p-2.5 flex flex-wrap items-center justify-between gap-2">
+                                <div>
+                                    <label for="claim-cost" class="block text-[11px] font-bold text-rose-900">ทุนในการเคลม (บาท) — หักลบกับกำไรที่ได้</label>
+                                    <span class="text-[11px] text-rose-700">ระบบจะนำทุนเคลมนี้ไปหักลบจากกำไรรวมและสรุปรายปี</span>
+                                </div>
+                                <input type="number" id="claim-cost" oninput="calcProfitPreview()" min="0" placeholder="0" class="w-36 px-3 py-1.5 rounded-lg border border-rose-300 bg-white text-sm font-bold text-rose-700 text-right">
                             </div>
                         </div>
                     </div>
@@ -3028,27 +3049,31 @@
                                 </div>
                                 <div>
                                     <label class="block text-xs font-medium text-slate-600 mb-1">ระยะรับประกัน</label>
-                                    <select id="dj-warranty" class="w-full px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
-                                        <option value="0">ไม่รับประกัน</option>
-                                        <option value="7">7 วัน</option>
-                                        <option value="15">15 วัน</option>
-                                        <option value="30" selected>30 วัน (1 เดือน)</option>
-                                        <option value="90">90 วัน (3 เดือน)</option>
-                                        <option value="180">180 วัน (6 เดือน)</option>
-                                        <option value="365">365 วัน (1 ปี)</option>
-                                    </select>
+                                    <div class="flex gap-2">
+                                        <select id="dj-warranty" onchange="$('dj-warranty-custom').classList.toggle('hidden', this.value !== '__CUSTOM__')" class="flex-1 px-3 py-2 rounded-lg border border-slate-300 text-sm bg-white">
+                                            <option value="0">ไม่รับประกัน</option>
+                                            <option value="7">7 วัน</option>
+                                            <option value="15">15 วัน</option>
+                                            <option value="30" selected>30 วัน (1 เดือน)</option>
+                                            <option value="90">90 วัน (3 เดือน)</option>
+                                            <option value="180">180 วัน (6 เดือน)</option>
+                                            <option value="365">365 วัน (1 ปี)</option>
+                                            <option value="__CUSTOM__">กำหนดเอง (วัน)...</option>
+                                        </select>
+                                        <input type="number" id="dj-warranty-custom" min="0" placeholder="วัน" class="hidden w-24 px-2.5 py-2 rounded-lg border border-indigo-400 bg-white text-sm font-bold text-right">
+                                    </div>
                                 </div>
                             </div>
-                            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div class="space-y-3">
                                 <div>
-                                    <label class="block text-xs font-medium text-slate-600 mb-1">วันที่รับเครื่อง</label>
-                                    <input type="date" id="dj-date" onchange="updateDealerThaiDates()" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm">
-                                    <div id="dj-date-th" class="text-[11px] text-slate-500 mt-1"></div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">วันที่รับเครื่อง (วัน/เดือน/พ.ศ.)</label>
+                                    <input type="hidden" id="dj-date">
+                                    <div id="dj-date-picker" class="th-date"></div>
                                 </div>
                                 <div>
-                                    <label class="block text-xs font-medium text-slate-600 mb-1">วันที่ส่งคืน</label>
-                                    <input type="date" id="dj-date-returned" onchange="updateDealerThaiDates()" class="w-full px-2.5 py-2 rounded-lg border border-slate-300 bg-white text-xs sm:text-sm">
-                                    <div id="dj-date-returned-th" class="text-[11px] text-slate-500 mt-1"></div>
+                                    <label class="block text-xs font-medium text-slate-600 mb-1">วันที่ส่งคืน (วัน/เดือน/พ.ศ.)</label>
+                                    <input type="hidden" id="dj-date-returned">
+                                    <div id="dj-date-returned-picker" class="th-date"></div>
                                 </div>
                             </div>
                             <div>
@@ -3066,6 +3091,18 @@
                                     <span id="dj-claim-count-badge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-200/80 text-amber-900">เคลมครั้งที่ 0</span>
                                 </div>
                                 <div id="dj-claim-fields-panel" class="hidden space-y-2.5 pt-1">
+                                    <div class="space-y-2.5">
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-amber-900 mb-1">วันที่เอามาเคลม (วัน/เดือน/พ.ศ.)</label>
+                                            <input type="hidden" id="dj-claim-date-in">
+                                            <div id="dj-claim-date-in-picker" class="th-date"></div>
+                                        </div>
+                                        <div>
+                                            <label class="block text-[11px] font-semibold text-amber-900 mb-1">วันที่มารับเครื่องหลังซ่อมเคลมเสร็จ (วัน/เดือน/พ.ศ.)</label>
+                                            <input type="hidden" id="dj-claim-date-out">
+                                            <div id="dj-claim-date-out-picker" class="th-date"></div>
+                                        </div>
+                                    </div>
                                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
                                         <div>
                                             <label class="block text-[11px] font-medium text-amber-900 mb-1">อ้างอิงบิลเดิม</label>
@@ -3073,15 +3110,19 @@
                                         </div>
                                         <div>
                                             <label class="block text-[11px] font-medium text-amber-900 mb-1">ประกันใหม่หลังเคลม (วัน)</label>
-                                            <select id="dj-claim-warranty-days" class="w-full px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs">
-                                                <option value="0">ไม่นับใหม่</option>
-                                                <option value="7">7 วัน</option>
-                                                <option value="15">15 วัน</option>
-                                                <option value="30" selected>30 วัน (1 เดือน)</option>
-                                                <option value="90">90 วัน (3 เดือน)</option>
-                                                <option value="180">180 วัน (6 เดือน)</option>
-                                                <option value="365">365 วัน (1 ปี)</option>
-                                            </select>
+                                            <div class="flex gap-1.5">
+                                                <select id="dj-claim-warranty-days" onchange="$('dj-claim-warranty-days-custom').classList.toggle('hidden', this.value !== '__CUSTOM__')" class="flex-1 px-2.5 py-1.5 rounded-lg border border-amber-300 bg-white text-xs">
+                                                    <option value="0">ไม่นับใหม่</option>
+                                                    <option value="7">7 วัน</option>
+                                                    <option value="15">15 วัน</option>
+                                                    <option value="30" selected>30 วัน (1 เดือน)</option>
+                                                    <option value="90">90 วัน (3 เดือน)</option>
+                                                    <option value="180">180 วัน (6 เดือน)</option>
+                                                    <option value="365">365 วัน (1 ปี)</option>
+                                                    <option value="__CUSTOM__">กำหนดเอง (วัน)...</option>
+                                                </select>
+                                                <input type="number" id="dj-claim-warranty-days-custom" min="0" placeholder="วัน" class="hidden w-20 px-2 py-1.5 rounded-lg border border-amber-400 bg-white text-xs font-bold text-right">
+                                            </div>
                                         </div>
                                     </div>
                                     <div>
@@ -3099,6 +3140,27 @@
                                             </select>
                                         </div>
                                         <div class="text-[11px] text-amber-900">* เริ่มนับเมื่อสถานะเป็น "ส่งคืนแล้ว"</div>
+                                    </div>
+                                    <div class="bg-white p-3.5 rounded-xl border border-slate-200 space-y-3">
+                                        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+                                            <h4 class="text-xs sm:text-sm font-bold text-brand-800 flex items-center gap-2">
+                                                <i class="fa-solid fa-camera"></i> รูปถ่ายหลักฐานการเคลม
+                                            </h4>
+                                            <div class="flex flex-wrap gap-2">
+                                                <label class="cursor-pointer bg-brand-600 hover:bg-brand-700 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+                                                    <i class="fa-solid fa-camera"></i> ถ่ายรูป
+                                                    <input type="file" accept="image/*" capture="environment" class="hidden" onchange="handleDealerJobPhotoUpload(event)">
+                                                </label>
+                                                <label class="cursor-pointer bg-slate-700 hover:bg-slate-800 text-white px-3 py-1.5 rounded-lg text-xs font-medium flex items-center gap-1.5 transition">
+                                                    <i class="fa-solid fa-images"></i> เลือกรูป
+                                                    <input type="file" accept="image/*" multiple class="hidden" onchange="handleDealerJobPhotoUpload(event)">
+                                                </label>
+                                                <button type="button" onclick="openRemoteCamModal('dealerJob')" class="bg-yellow-400 hover:bg-yellow-300 text-zinc-950 px-3 py-1.5 rounded-lg text-xs font-bold flex items-center gap-1.5 shadow-sm transition">
+                                                    <i class="fa-solid fa-qrcode"></i> สแกนถ่ายจากมือถือ
+                                                </button>
+                                            </div>
+                                        </div>
+                                        <div id="dj-claim-evidence-preview" class="flex flex-wrap gap-2"></div>
                                     </div>
                                     <div class="owner-only bg-rose-50 border border-rose-200 rounded-lg p-2.5 space-y-1.5">
                                         <div class="text-xs font-bold text-rose-800">ทุนในการเคลม (บาท) — หักลบกับกำไรที่ได้</div>
@@ -4527,7 +4589,7 @@
             const filename = `dino_mobile_backup_${pad(now.getDate())}-${pad(now.getMonth() + 1)}-${now.getFullYear() + 543}_${pad(now.getHours())}-${pad(now.getMinutes())}.json`;
             let jsonText = '';
             try {
-                jsonText = JSON.stringify({ tickets, parts, expenses, kb: repairKB }, null, 2);
+                jsonText = JSON.stringify({ tickets, parts, expenses, kb: repairKB, dealerShops, dealerJobs }, null, 2);
             } catch (err) {
                 showToast('เตรียมข้อมูลสำรองไม่สำเร็จ', 'error');
                 return;
@@ -4543,7 +4605,6 @@
                         await navigator.share({ files: [file], title: 'สำรองข้อมูล ไดโนโมบาย' });
                         try { localStorage.setItem(LAST_BACKUP_KEY, String(Date.now())); } catch (_) {}
                         renderBackupReminder();
-            if (typeof renderDashboardDealerSummary === 'function') renderDashboardDealerSummary();
                         showToast(`สำรองไฟล์ ${filename} สำเร็จ`);
                         return;
                     }
@@ -4608,6 +4669,25 @@
                     }
                     if (Array.isArray(data.expenses)) { expenses = data.expenses; saveExpenses(); }
                     if (Array.isArray(data.kb)) { repairKB = data.kb; saveKB(); }
+                    if (Array.isArray(data.dealerShops)) {
+                        data.dealerShops.forEach(item => {
+                            if (!item || !item.id) return;
+                            const idx = dealerShops.findIndex(s => s.id === item.id);
+                            if (idx >= 0) dealerShops[idx] = item;
+                            else dealerShops.push(item);
+                        });
+                        if (typeof saveDealerShops === 'function') saveDealerShops();
+                    }
+                    if (Array.isArray(data.dealerJobs)) {
+                        data.dealerJobs.forEach(item => {
+                            if (!item || !item.id) return;
+                            const normalized = typeof normalizeDealerJob === 'function' ? normalizeDealerJob(item) : item;
+                            const idx = dealerJobs.findIndex(j => j.id === normalized.id);
+                            if (idx >= 0) dealerJobs[idx] = normalized;
+                            else dealerJobs.push(normalized);
+                        });
+                        if (typeof saveDealerJobs === 'function') saveDealerJobs();
+                    }
                     saveToStorage();
                     renderAll();
                     showToast('นำเข้าข้อมูลสำเร็จ');
@@ -4690,7 +4770,7 @@
                 }
             });
             if (tabName === 'tickets') renderTickets();
-            if (tabName === 'warranty') renderWarrantyTab();
+            // tab 'warranty' removed; switchTab redirects it to 'tickets'
             if (tabName === 'claims') renderClaimsTab();
             if (tabName === 'finance') renderFinanceTab();
             if (tabName === 'parts') renderPartsTab();
@@ -4703,7 +4783,6 @@
             renderStats();
             renderPickupBanner();
             renderTickets();
-            renderWarrantyTab();
             renderClaimsTab();
             renderFinanceTab();
             renderPartsTab();
@@ -4714,6 +4793,91 @@
         }
 
         // ==================== WARRANTY & CLAIM HELPERS ====================
+        function readWarrantyDaysSelect(selId, customId) {
+            const sel = $(selId);
+            if (!sel) return 0;
+            if (sel.value === '__CUSTOM__') return Math.max(0, Number($(customId)?.value) || 0);
+            return Math.max(0, Number(sel.value) || 0);
+        }
+
+        function setWarrantyDaysSelect(selId, customId, days) {
+            const sel = $(selId);
+            const inp = $(customId);
+            if (!sel) return;
+            const d = Math.max(0, Number(days) || 0);
+            const hasOpt = Array.from(sel.options).some(o => o.value === String(d));
+            if (hasOpt) {
+                sel.value = String(d);
+                inp?.classList.add('hidden');
+                if (inp) inp.value = '';
+            } else {
+                sel.value = '__CUSTOM__';
+                inp?.classList.remove('hidden');
+                if (inp) inp.value = String(d);
+            }
+        }
+
+        function renderClaimEvidencePreview() {
+            const pBox = $('claim-evidence-preview');
+            if (pBox) {
+                const list = Array.isArray(postClaimPhotos) ? postClaimPhotos : [];
+                pBox.innerHTML = list.length ? list.map((src, idx) => `
+                    <div class="relative w-20 h-20 rounded-lg overflow-hidden border border-slate-200 bg-white">
+                        <img src="${safeMediaUrl(src)}" onclick="openLightbox(this.src)" class="w-full h-full object-cover cursor-pointer">
+                        <button type="button" onclick="postClaimPhotos.splice(${idx}, 1); renderClaimEvidencePreview();" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] flex items-center justify-center shadow"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                `).join('') : '<span class="text-xs italic text-slate-400">ยังไม่มีรูปถ่าย</span>';
+            }
+            const vBox = $('claim-video-preview');
+            if (vBox) {
+                const vList = Array.isArray(postClaimVideos) ? postClaimVideos : [];
+                vBox.innerHTML = vList.map((v, idx) => `
+                    <div class="relative w-32 rounded-lg overflow-hidden border border-slate-200 bg-black">
+                        <video controls src="${safeMediaUrl(v.url || v.dataUrl)}" class="w-full h-20 object-cover"></video>
+                        <button type="button" onclick="postClaimVideos.splice(${idx}, 1); renderClaimEvidencePreview();" class="absolute top-0.5 right-0.5 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] flex items-center justify-center shadow"><i class="fa-solid fa-xmark"></i></button>
+                    </div>
+                `).join('');
+            }
+        }
+
+        async function handleClaimEvidenceUpload(e) {
+            const files = Array.from(e?.target?.files || []);
+            if (!files.length) return;
+            if (!Array.isArray(postClaimPhotos)) postClaimPhotos = [];
+            for (const f of files) {
+                try {
+                    const dataUrl = await new Promise((resolve, reject) => {
+                        const r = new FileReader();
+                        r.onload = () => resolve(r.result);
+                        r.onerror = reject;
+                        r.readAsDataURL(f);
+                    });
+                    postClaimPhotos.push(String(dataUrl));
+                } catch (_) {}
+            }
+            e.target.value = '';
+            renderClaimEvidencePreview();
+            showToast(`แนบรูปหลักฐานเคลม ${files.length} รูปแล้ว`);
+        }
+
+        function findOpenClaimForTicket(ticketId) {
+            if (!ticketId) return null;
+            return tickets.find(x => isClaimTicket(x) && !x.claimCancelled && x.claimRefTicketId === ticketId && x.status !== STATUS_DONE) || null;
+        }
+
+        function findOpenClaimForDealerJob(jobId) {
+            if (!jobId) return null;
+            return dealerJobs.find(x => x.isClaim && !x.claimCancelled && x.claimRefJobId === jobId && x.status !== 'ส่งคืนแล้ว') || null;
+        }
+
+        function parseLocalDate(dateStr) {
+            if (!dateStr) return null;
+            const m = String(dateStr).trim().match(/^(\d{4})-(\d{1,2})-(\d{1,2})/);
+            if (m) return new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]));
+            const d = new Date(dateStr);
+            return isNaN(d.getTime()) ? null : new Date(d.getFullYear(), d.getMonth(), d.getDate());
+        }
+
         function getWarrantyInfo(t) {
             if (!t) return { status: 'NONE', label: 'ไม่รับประกัน', badge: 'bg-slate-100 text-slate-500', endDate: null };
             if (t.claimCancelled) return { status: 'VOID', label: 'ยกเลิกเคลมแล้ว', badge: 'bg-slate-200 text-slate-700', endDate: null };
@@ -4726,7 +4890,8 @@
                 const days = getResetDaysForClaim(t);
                 const baseDate = t.claimWarrantyStartDate || t.claimWarrantyResetDate || t.dateDelivered || t.dateReceived;
                 if (!days || days <= 0) return { status: 'NONE', label: 'ไม่รับประกันเคลม', badge: 'bg-slate-100 text-slate-500', endDate: null };
-                if (!baseDate) {
+                const startObj = parseLocalDate(baseDate);
+                if (!startObj) {
                     return {
                         status: 'PENDING',
                         label: 'นับใหม่หลังจากเคลม',
@@ -4735,17 +4900,17 @@
                         isResetAfterClaim: true
                     };
                 }
-                const end = new Date(baseDate);
+                const end = new Date(startObj.getFullYear(), startObj.getMonth(), startObj.getDate());
                 end.setDate(end.getDate() + days);
                 const today = new Date(); today.setHours(0, 0, 0, 0); end.setHours(0, 0, 0, 0);
                 const diff = Math.ceil((end - today) / 86400000);
                 if (diff < 0) {
-                    return { status: 'EXPIRED', label: 'นับใหม่หลังจากเคลม (หมดประกัน)', badge: 'bg-rose-50 text-rose-700 border border-rose-200', endDate: end, isResetAfterClaim: true };
+                    return { status: 'EXPIRED', label: 'นับใหม่หลังจากเคลม (หมดประกัน)', badge: 'bg-rose-600 text-white border border-rose-700 font-bold shadow-sm', endDate: end, isResetAfterClaim: true };
                 }
                 return {
                     status: diff <= 7 ? 'EXPIRING' : 'ACTIVE',
-                    label: `นับใหม่หลังจากเคลม (${diff} วัน)`,
-                    badge: 'bg-sky-100 text-sky-800 border border-sky-200',
+                    label: diff === 0 ? 'นับใหม่หลังจากเคลม (หมดวันนี้)' : `นับใหม่หลังจากเคลม (เหลือ ${diff} วัน)`,
+                    badge: diff <= 7 ? 'bg-orange-500 text-white border border-orange-600 font-bold shadow-sm' : 'bg-indigo-600 text-white border border-indigo-700 font-bold shadow-sm',
                     endDate: end,
                     isResetAfterClaim: true
                 };
@@ -4753,23 +4918,26 @@
 
             if (t.isClaim) {
                 const days = getResetDaysForClaim(t);
-                if (days <= 0) return { status: 'NONE', label: 'ไม่รับประกันเคลม', badge: 'bg-slate-100 text-slate-500', endDate: null };
-                return { status: 'PENDING', label: `เคลม • รอส่งมอบ (${days} วัน)`, badge: 'bg-amber-100 text-amber-800', endDate: null };
+                if (days <= 0) return { status: 'NONE', label: 'ไม่รับประกันเคลม', badge: 'bg-slate-200 text-slate-700 border border-slate-300 font-semibold', endDate: null };
+                return { status: 'PENDING', label: `เคลม • รอส่งมอบ (${days} วัน)`, badge: 'bg-sky-600 text-white border border-sky-700 font-bold shadow-sm', endDate: null };
             }
 
             if (!t.warrantyDays || Number(t.warrantyDays) <= 0) {
-                return { status: 'NONE', label: 'ไม่รับประกัน', badge: 'bg-slate-100 text-slate-500', endDate: null };
+                return { status: 'NONE', label: 'ไม่รับประกัน', badge: 'bg-slate-200 text-slate-700 border border-slate-300 font-semibold', endDate: null };
             }
-            if (!t.dateDelivered) {
-                return { status: 'PENDING', label: `รอส่งมอบ (${t.warrantyDays} วัน)`, badge: 'bg-slate-100 text-slate-600', endDate: null };
+            const baseDate = t.dateDelivered || (t.status === STATUS_DONE ? t.dateReceived : '');
+            const startObj = parseLocalDate(baseDate);
+            if (!startObj) {
+                return { status: 'PENDING', label: `รอส่งมอบ (${t.warrantyDays} วัน)`, badge: 'bg-sky-600 text-white border border-sky-700 font-bold shadow-sm', endDate: null };
             }
-            const end = new Date(t.dateDelivered);
+            const end = new Date(startObj.getFullYear(), startObj.getMonth(), startObj.getDate());
             end.setDate(end.getDate() + Number(t.warrantyDays));
             const today = new Date(); today.setHours(0, 0, 0, 0); end.setHours(0, 0, 0, 0);
             const diff = Math.ceil((end - today) / 86400000);
-            if (diff < 0) return { status: 'EXPIRED', label: 'หมดประกัน', badge: 'bg-rose-50 text-rose-600', endDate: end };
-            if (diff <= 7) return { status: 'EXPIRING', label: `เหลือ ${diff} วัน`, badge: 'bg-amber-50 text-amber-700', endDate: end };
-            return { status: 'ACTIVE', label: `เหลือ ${diff} วัน`, badge: 'bg-emerald-50 text-emerald-700', endDate: end };
+            if (diff < 0) return { status: 'EXPIRED', label: `หมดประกัน (เกิน ${Math.abs(diff)} วัน)`, badge: 'bg-rose-600 text-white border border-rose-700 font-bold shadow-sm', endDate: end };
+            if (diff === 0) return { status: 'EXPIRING', label: 'หมดประกันวันนี้', badge: 'bg-orange-500 text-white border border-orange-600 font-bold shadow-sm', endDate: end };
+            if (diff <= 7) return { status: 'EXPIRING', label: `ใกล้หมด • เหลือ ${diff} วัน`, badge: 'bg-orange-500 text-white border border-orange-600 font-bold shadow-sm', endDate: end };
+            return { status: 'ACTIVE', label: `ในประกัน • เหลือ ${diff} วัน`, badge: 'bg-emerald-600 text-white border border-emerald-700 font-bold shadow-sm', endDate: end };
         }
 
         function getStatusBadge(status) {
@@ -5456,46 +5624,64 @@
                             </div>
 
                             <!-- 2. Device & Repair Details -->
-                            <div class="bg-slate-50/90 border border-slate-100 rounded-xl px-3 py-2">
-                                <div class="text-sm font-semibold text-slate-800 flex items-center gap-1.5">
-                                    <i class="fa-solid fa-mobile-screen-button text-slate-400 text-xs"></i>
+                            <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1">
+                                <div class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+                                    <i class="fa-solid fa-mobile-screen-button text-indigo-500 text-xs"></i>
                                     <span class="truncate">${esc(t.model || '-')}</span>
                                 </div>
-                                <p class="text-xs text-slate-600 mt-0.5 line-clamp-2">${esc(t.repairDetails || '-')}</p>
+                                <p class="text-xs text-slate-700 leading-relaxed line-clamp-2">${esc(t.repairDetails || '-')}</p>
                             </div>
 
-                            <!-- 3. Quick Actions & Warranty -->
-                            <div class="flex flex-wrap items-center gap-1.5 js-stop-prop">
-                                ${phoneDigits.length >= 3
-                                    ? `<a href="tel:${esc(phoneDigits)}" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold active:bg-blue-100 transition">
-                                            <i class="fa-solid fa-phone text-[11px]"></i> ${esc(t.custPhone)}
-                                       </a>`
-                                    : (t.custPhone ? `<span class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg bg-slate-100 text-slate-600 text-xs">${esc(t.custPhone)}</span>` : '')
-                                }
-                                ${hasPass
-                                    ? `<button type="button" data-toggle-pass="${esc(t.id)}" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold active:bg-slate-200 transition">
-                                            <i class="fa-solid fa-key text-[11px] text-amber-600"></i> ดูรหัส
-                                       </button>`
-                                    : ''
-                                }
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium ${w.badge} ml-auto">
+                            <!-- 3. Separate Phone & Passcode Boxes -->
+                            <div class="grid grid-cols-2 gap-2 js-stop-prop">
+                                <div class="bg-blue-50/70 border border-blue-200 rounded-xl px-2.5 py-1.5">
+                                    <div class="text-[10px] font-semibold text-blue-700"><i class="fa-solid fa-phone mr-1"></i>เบอร์โทร</div>
+                                    ${phoneDigits.length >= 3
+                                        ? `<a href="tel:${esc(phoneDigits)}" class="block text-xs font-bold text-blue-900 truncate hover:underline">${esc(t.custPhone)}</a>`
+                                        : `<div class="text-xs text-slate-400">${esc(t.custPhone || '-')}</div>`
+                                    }
+                                </div>
+                                <div class="bg-amber-50/70 border border-amber-200 rounded-xl px-2.5 py-1.5">
+                                    <div class="text-[10px] font-semibold text-amber-800"><i class="fa-solid fa-key mr-1"></i>รหัสเครื่อง</div>
+                                    ${hasPass
+                                        ? `<button type="button" data-toggle-pass="${esc(t.id)}" class="text-xs font-bold text-amber-900 hover:underline text-left">ดูรหัส (${passLines.length})</button>`
+                                        : `<div class="text-xs text-slate-400">ไม่มีรหัส</div>`
+                                    }
+                                </div>
+                            </div>
+                            ${hasPass ? `<div id="card-pass-${esc(t.id)}" class="hidden js-stop-prop bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-xs text-amber-950 font-semibold space-y-0.5">${passLines.map(l => `<div>${l}</div>`).join('')}</div>` : ''}
+
+                            <!-- 4. Receive / Deliver Dates & Warranty -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-slate-50/80 border border-slate-100 rounded-xl px-2.5 py-1.5">
+                                <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-slate-600">
+                                    <span><strong class="text-slate-700">รับ:</strong> ${esc(t.dateReceived ? formatDateTH(t.dateReceived) : '-')}</span>
+                                    <span><strong class="text-slate-700">ส่ง:</strong> ${esc(t.dateDelivered ? formatDateTH(t.dateDelivered) : 'ยังไม่ส่ง')}</span>
+                                </div>
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] ${w.badge}">
                                     ${esc(w.label)}
                                 </span>
                             </div>
-                            ${hasPass ? `<div id="card-pass-${esc(t.id)}" class="hidden js-stop-prop bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs text-amber-950 font-medium space-y-0.5">${passLines.map(l => `<div>${l}</div>`).join('')}</div>` : ''}
 
-                            <!-- 4. Price, Payment & Profit Footer -->
-                            <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
-                                <div class="flex items-center gap-1.5 flex-wrap">
-                                    <span class="text-[11px] text-slate-500">ค่าซ่อม</span>
-                                    <span class="text-base font-bold text-blue-700">฿${charge.toLocaleString()}</span>
-                                    <span class="text-[10px] font-bold px-2 py-0.5 rounded-full ${getPaymentInfo(t).badge}">${esc(getPaymentInfo(t).label)}</span>
-                                    ${t.technician ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200"><i class="fa-solid fa-user-gear mr-0.5"></i>${esc(t.technician)}</span>` : ''}
+                            <!-- 5. Price, Payment, Claim & Profit Footer -->
+                            <div class="pt-2 border-t border-slate-100 space-y-2 js-stop-prop">
+                                <div class="flex items-center justify-between gap-2 flex-wrap">
+                                    <div class="flex items-center gap-1.5 flex-wrap">
+                                        <span class="text-[11px] text-slate-500">ค่าซ่อม</span>
+                                        <span class="text-base font-extrabold text-indigo-700">฿${charge.toLocaleString()}</span>
+                                        <button type="button" data-pay-toggle="${esc(t.id)}" title="แตะเพื่อเปลี่ยนสถานะการชำระเงิน" class="js-stop-prop text-[10px] font-bold px-2.5 py-1 rounded-full cursor-pointer active:scale-95 transition inline-flex items-center gap-1 ${getPaymentInfo(t).badge}"><i class="fa-solid ${getPaymentInfo(t).status === 'PAID' ? 'fa-circle-check' : 'fa-circle-exclamation'} text-[9px]"></i>${esc(getPaymentInfo(t).label)}</button>
+                                        ${t.technician ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200"><i class="fa-solid fa-user-gear mr-0.5"></i>${esc(t.technician)}</span>` : ''}
+                                    </div>
+                                    <div class="owner-only flex items-baseline gap-1">
+                                        <span class="text-[11px] text-slate-500">กำไร</span>
+                                        <span class="text-sm font-extrabold ${profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${profit >= 0 ? '+' : ''}฿${profit.toLocaleString()}</span>
+                                    </div>
                                 </div>
-                                <div class="owner-only flex items-baseline gap-1">
-                                    <span class="text-[11px] text-slate-500">กำไร</span>
-                                    <span class="text-sm font-bold ${profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${profit >= 0 ? '+' : ''}฿${profit.toLocaleString()}</span>
-                                </div>
+                                ${!t.isClaim && !t.warrantyVoid ? (() => {
+                                    const oc = findOpenClaimForTicket(t.id);
+                                    return oc
+                                        ? `<button type="button" data-view-open-claim="${esc(oc.id)}" class="w-full py-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition"><i class="fa-solid fa-lock text-amber-600"></i> มีใบเคลมค้างอยู่ (${esc(oc.id)}) • แตะเพื่อดู</button>`
+                                        : `<button type="button" data-open-claim="${esc(t.id)}" class="w-full py-1.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold flex items-center justify-center gap-1.5 transition"><i class="fa-solid fa-rotate-left"></i> เปิดใบรับเคลม</button>`;
+                                })() : ''}
                             </div>
                         </article>
                     `;
@@ -5530,6 +5716,9 @@
                 cardsBox.querySelectorAll('.js-stop-prop').forEach(el => el.addEventListener('click', e => e.stopPropagation()));
                 cardsBox.querySelectorAll('select[data-status-id]').forEach(bindStatusSelect);
                 cardsBox.querySelectorAll('.ticket-select-cb').forEach(cb => cb.onchange = () => toggleSelectTicket(cb.dataset.ticketId, cb.checked));
+                cardsBox.querySelectorAll('[data-pay-toggle]').forEach(btn => btn.onclick = e => { e.stopPropagation(); toggleTicketPaymentQuick(btn.dataset.payToggle); });
+                cardsBox.querySelectorAll('[data-open-claim]').forEach(btn => btn.onclick = e => { e.stopPropagation(); startWarrantyClaimForTicket(btn.dataset.openClaim); });
+                cardsBox.querySelectorAll('[data-view-open-claim]').forEach(btn => btn.onclick = e => { e.stopPropagation(); showToast('รายการนี้มีใบเคลมค้างอยู่แล้ว', 'error'); viewTicketDetail(btn.dataset.viewOpenClaim, true); });
                 cardsBox.querySelectorAll('[data-toggle-pass]').forEach(btn => {
                     btn.onclick = () => {
                         const box = document.getElementById(`card-pass-${btn.dataset.togglePass}`);
@@ -5542,6 +5731,25 @@
                 });
             }
             updateSelectedTicketsUI();
+        }
+
+        async function toggleTicketPaymentQuick(id) {
+            const t = tickets.find(x => x.id === id);
+            if (!t) return;
+            const cur = t.paymentStatus || 'UNPAID';
+            const charge = Number(t.charge) || 0;
+            if (cur === 'PAID') {
+                if (!await askBox(`เปลี่ยนสถานะการชำระของ ${t.id} กลับเป็น "ค้างจ่าย"?`)) return;
+                t.paymentStatus = 'UNPAID';
+                t.depositAmount = 0;
+            } else {
+                t.paymentStatus = 'PAID';
+                t.depositAmount = charge;
+            }
+            t.updatedAt = Date.now();
+            syncTicketToCloud(t);
+            renderAll();
+            showToast(`${t.id}: ${t.paymentStatus === 'PAID' ? 'ชำระแล้ว ✓' : 'ค้างจ่าย'}`);
         }
 
         function updateSelectedTicketsUI() {
@@ -5706,7 +5914,6 @@
             grid.querySelectorAll('[data-claim-id]').forEach(btn => {
                 btn.onclick = () => startWarrantyClaimForTicket(btn.dataset.claimId);
             });
-            if (typeof renderDealerWarrantyInTab === 'function') renderDealerWarrantyInTab();
         }
 
         // ==================== CLAIMS TAB ====================
@@ -5967,10 +6174,10 @@
                                 <p class="text-xs text-slate-600 mt-0.5 line-clamp-2">${esc(t.claimNote || t.repairDetails || '-')}</p>
                             </div>
 
-                            <!-- 3. Quick Actions & Warranty -->
+                            <!-- 3. Phone & Ref Link -->
                             <div class="flex flex-wrap items-center gap-1.5 js-stop-prop">
                                 ${phoneDigits.length >= 3
-                                    ? `<a href="tel:${esc(phoneDigits)}" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold">
+                                    ? `<a href="tel:${esc(phoneDigits)}" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-800 text-xs font-bold">
                                             <i class="fa-solid fa-phone text-[11px]"></i> ${esc(t.custPhone)}
                                        </a>`
                                     : ''
@@ -5981,7 +6188,14 @@
                                        </button>`
                                     : ''
                                 }
-                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium ${w.badge} ml-auto">
+                            </div>
+                            <!-- 3b. Receive / Deliver Dates & Warranty -->
+                            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-slate-50/80 border border-slate-100 rounded-xl px-2.5 py-1.5">
+                                <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-slate-600">
+                                    <span><strong class="text-slate-700">รับเคลม:</strong> ${esc((t.claimDateIn || t.dateReceived) ? formatDateTH(t.claimDateIn || t.dateReceived) : '-')}</span>
+                                    <span><strong class="text-slate-700">ส่งเครื่อง:</strong> ${esc((t.claimDateOut || t.dateDelivered) ? formatDateTH(t.claimDateOut || t.dateDelivered) : 'ยังไม่ส่ง')}</span>
+                                </div>
+                                <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] ${w.badge}">
                                     ${esc(w.label)}
                                 </span>
                             </div>
@@ -6004,11 +6218,11 @@
 
             const bindClaimContainer = (root) => {
                 if (!root) return;
-                const openItem = id => isDealer ? openDealerJobDetail(id) : viewTicketDetail(id);
+                const openItem = id => isDealer ? openDealerJobDetail(id, true) : viewTicketDetail(id, true);
                 root.querySelectorAll('[data-id]').forEach(el => el.onclick = () => openItem(el.dataset.id));
                 root.querySelectorAll('.js-stop-prop').forEach(el => el.addEventListener('click', e => e.stopPropagation()));
                 root.querySelectorAll('[data-ref-id]').forEach(b => b.onclick = e => { e.stopPropagation(); openItem(b.dataset.refId); });
-                root.querySelectorAll('[data-edit-id]').forEach(b => b.onclick = () => isDealer ? openDealerJobModal(b.dataset.editId) : editTicket(b.dataset.editId));
+                root.querySelectorAll('[data-edit-id]').forEach(b => b.onclick = () => isDealer ? openDealerJobModal(b.dataset.editId) : editTicket(b.dataset.editId, true));
                 root.querySelectorAll('[data-claim-select]').forEach(cb => cb.onchange = () => {
                     cb.checked ? selectedClaimIds.add(cb.dataset.claimSelect) : selectedClaimIds.delete(cb.dataset.claimSelect);
                     renderClaimsTab();
@@ -7054,11 +7268,17 @@
             event.target.value = '';
         }
 
-        async function toggleVideoRecorder() {
-            $('video-recorder-box').classList.remove('hidden');
+        let videoRecTarget = 'intake';
+        async function toggleVideoRecorder(target = 'intake') {
+            videoRecTarget = target === 'postClaim' ? 'postClaim' : 'intake';
+            const boxId = videoRecTarget === 'postClaim' ? 'claim-video-recorder-box' : 'video-recorder-box';
+            const liveId = videoRecTarget === 'postClaim' ? 'claim-video-preview-live' : 'video-preview-live';
+            $(boxId)?.classList.remove('hidden');
             try {
+                if (mediaStream) { mediaStream.getTracks().forEach(tr => tr.stop()); mediaStream = null; }
                 mediaStream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: 'environment' }, audio: true });
-                $('video-preview-live').srcObject = mediaStream;
+                const lv = $(liveId);
+                if (lv) lv.srcObject = mediaStream;
             } catch (_) {
                 showToast('ไม่สามารถเปิดกล้องวิดีโอได้', 'error');
             }
@@ -7066,21 +7286,24 @@
 
         function startRecordingVideo() {
             if (!mediaStream) return;
+            const isPC = videoRecTarget === 'postClaim';
+            const startBtn = $(isPC ? 'btn-claim-start-rec' : 'btn-start-rec');
+            const stopBtn = $(isPC ? 'btn-claim-stop-rec' : 'btn-stop-rec');
+            const timerEl = $(isPC ? 'claim-video-rec-timer' : 'video-rec-timer');
             recordedChunks = [];
             mediaRecorder = new MediaRecorder(mediaStream);
             mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recordedChunks.push(e.data); };
             mediaRecorder.onstop = () => {
                 const blob = new Blob(recordedChunks, { type: mediaRecorder.mimeType || 'video/webm' });
-                attachVideoBlob(blob, `evidence_${Date.now()}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`, 'intake');
+                attachVideoBlob(blob, `evidence_${Date.now()}.${blob.type.includes('mp4') ? 'mp4' : 'webm'}`, videoRecTarget);
             };
             mediaRecorder.start();
             recSeconds = 0;
-            $('btn-start-rec').disabled = true;
-            $('btn-stop-rec').disabled = false;
-            $('btn-stop-rec').classList.remove('opacity-50');
+            if (startBtn) startBtn.disabled = true;
+            if (stopBtn) { stopBtn.disabled = false; stopBtn.classList.remove('opacity-50'); }
             recTimerInterval = setInterval(() => {
                 recSeconds++;
-                $('video-rec-timer').textContent = `กำลังอัด... ${recSeconds} วิ`;
+                if (timerEl) timerEl.textContent = `กำลังอัด... ${recSeconds} วิ`;
                 if (recSeconds >= 30) stopRecordingVideo();
             }, 1000);
         }
@@ -7088,9 +7311,9 @@
         function stopRecordingVideo() {
             clearInterval(recTimerInterval);
             if (mediaRecorder && mediaRecorder.state !== 'inactive') mediaRecorder.stop();
-            $('btn-start-rec').disabled = false;
-            $('btn-stop-rec').disabled = true;
-            $('btn-stop-rec').classList.add('opacity-50');
+            ['btn-start-rec', 'btn-claim-start-rec'].forEach(id => { if ($(id)) $(id).disabled = false; });
+            ['btn-stop-rec', 'btn-claim-stop-rec'].forEach(id => { if ($(id)) { $(id).disabled = true; $(id).classList.add('opacity-50'); } });
+            ['video-rec-timer', 'claim-video-rec-timer'].forEach(id => { if ($(id)) $(id).textContent = 'บันทึกคลิปเรียบร้อย'; });
         }
 
         function closeVideoRecorder() {
@@ -7099,10 +7322,12 @@
                 mediaStream.getTracks().forEach(tr => tr.stop());
                 mediaStream = null;
             }
-            $('video-recorder-box').classList.add('hidden');
+            $('video-recorder-box')?.classList.add('hidden');
+            $('claim-video-recorder-box')?.classList.add('hidden');
         }
 
         function renderMediaPreviews() {
+            if (typeof renderClaimEvidencePreview === 'function') renderClaimEvidencePreview();
             const renderPhotoList = (containerId, list, emptyText, borderCls) => {
                 const el = $(containerId);
                 if (!list.length) {
@@ -7200,9 +7425,14 @@
             $('custom-part-name').value = '';
             $('custom-part-shop').value = '';
             $('is-warranty-claim').checked = false;
+            $('ticket-modal').classList.remove('claim-only-mode');
+            setThaiDateValue('claim-date-in', '');
+            setThaiDateValue('claim-date-out', '');
             $('claim-ref-ticket-id').value = '';
             $('claim-note').value = '';
-            $('claim-warranty-days').value = '30';
+            setWarrantyDaysSelect('warranty-days', 'warranty-days-custom', 30);
+            setWarrantyDaysSelect('claim-warranty-days', 'claim-warranty-days-custom', 30);
+            renderClaimEvidencePreview();
             $('claim-warranty-policy').value = 'RESET_SELECTED';
             $('claim-cost').value = '';
             if ($('payment-status')) $('payment-status').value = 'UNPAID';
@@ -7226,14 +7456,18 @@
 
         function closeTicketModal() {
             closeVideoRecorder();
+            $('ticket-modal').classList.remove('claim-only-mode');
             $('ticket-modal').classList.add('hidden');
         }
 
-        function editTicket(id) {
+        function editTicket(id, claimOnly = false) {
             const t = tickets.find(x => x.id === id);
             if (!t) return;
             $('ticket-id').value = t.id;
-            $('modal-title').innerHTML = `<i class="fa-solid fa-pen-to-square text-amber-300"></i> แก้ไขงานซ่อม ${esc(t.id)}`;
+            $('ticket-modal').classList.toggle('claim-only-mode', !!claimOnly);
+            $('modal-title').innerHTML = claimOnly
+                ? `<i class="fa-solid fa-rotate-left text-amber-300"></i> แก้ไขเคลมประกัน ${esc(t.id)}`
+                : `<i class="fa-solid fa-pen-to-square text-amber-300"></i> แก้ไขงานซ่อม ${esc(t.id)}`;
             $('cust-name').value = t.custName || '';
             $('cust-phone').value = t.custPhone || '';
             $('cust-line').value = t.custLine || '';
@@ -7247,7 +7481,7 @@
             $('price-charge').value = t.charge || 0;
             $('price-cost').value = t.cost || 0;
             $('ticket-status').value = t.status || STATUS_LIST[0];
-            $('warranty-days').value = String(t.warrantyDays ?? 30);
+            setWarrantyDaysSelect('warranty-days', 'warranty-days-custom', t.warrantyDays ?? 30);
             setThaiDateValue('date-received', t.dateReceived || '');
             setThaiDateValue('date-delivered', t.dateDelivered || '');
             document.querySelectorAll('.chk-item').forEach(c => { c.checked = (t.checklist || []).includes(c.value); });
@@ -7261,9 +7495,12 @@
             activeClaimCount = Number(t.claimCount) || (t.isClaim ? 1 : 0);
             activeClaimHistory = Array.isArray(t.claimHistory) ? [...t.claimHistory] : [];
             $('is-warranty-claim').checked = !!t.isClaim;
+            setThaiDateValue('claim-date-in', t.claimDateIn || (t.isClaim ? (t.dateReceived || localISO()) : ''));
+            setThaiDateValue('claim-date-out', t.claimDateOut || (t.isClaim ? (t.dateDelivered || '') : ''));
             $('claim-ref-ticket-id').value = t.claimRefTicketId || '';
             $('claim-note').value = t.claimNote || '';
-            $('claim-warranty-days').value = String(t.claimWarrantyDays || t.warrantyDays || 30);
+            setWarrantyDaysSelect('claim-warranty-days', 'claim-warranty-days-custom', t.claimWarrantyDays || t.warrantyDays || 30);
+            renderClaimEvidencePreview();
             $('claim-warranty-policy').value = t.claimWarrantyPolicy || 'RESET_SELECTED';
             $('claim-cost').value = getClaimCostValue(t) || '';
             if ($('payment-status')) $('payment-status').value = t.paymentStatus || 'UNPAID';
@@ -7308,10 +7545,15 @@
             $('repair-details').value = `[เคลมประกันจาก ${src.id}] ${src.repairDetails || ''}`;
             $('price-charge').value = 0;
             $('price-cost').value = 0;
-            $('warranty-days').value = String(src.warrantyDays || 30);
+            setWarrantyDaysSelect('warranty-days', 'warranty-days-custom', src.warrantyDays || 30);
             $('is-warranty-claim').checked = true;
+            $('ticket-modal').classList.add('claim-only-mode');
+            $('modal-title').innerHTML = `<i class="fa-solid fa-rotate-left text-amber-300"></i> เปิดรับใบเคลมประกัน (${esc(src.id)})`;
+            setThaiDateValue('claim-date-in', localISO());
+            setThaiDateValue('claim-date-out', '');
             $('claim-ref-ticket-id').value = src.id;
-            $('claim-warranty-days').value = String(src.warrantyDays || 30);
+            setWarrantyDaysSelect('claim-warranty-days', 'claim-warranty-days-custom', src.warrantyDays || 30);
+            renderClaimEvidencePreview();
             $('claim-note').value = `เคลมครั้งที่ ${activeClaimCount} อ้างอิง ${src.id}`;
             toggleClaimFields();
             calcProfitPreview();
@@ -7371,7 +7613,7 @@
                 const claimRefTicketId = $('claim-ref-ticket-id').value.trim();
                 const claimNote = $('claim-note').value.trim();
                 const claimPolicy = $('claim-warranty-policy').value || 'RESET_SELECTED';
-                const rawClaimDays = Number($('claim-warranty-days').value) || 0;
+                const rawClaimDays = readWarrantyDaysSelect('claim-warranty-days', 'claim-warranty-days-custom');
                 const claimCost = isClaim ? (Number($('claim-cost').value) || 0) : 0;
                 const nextClaimCount = isClaim ? Math.max(1, activeClaimCount || (Number(prev?.claimCount) || 0) + 1) : (Number(prev?.claimCount) || 0);
                 const history = Array.isArray(prev?.claimHistory) ? [...prev.claimHistory] : [...activeClaimHistory];
@@ -7405,9 +7647,11 @@
                     timeline: Array.isArray(prev?.timeline) ? [...prev.timeline] : [],
                     status,
                     readyDate,
-                    warrantyDays: Number($('warranty-days').value) || 0,
+                    warrantyDays: readWarrantyDaysSelect('warranty-days', 'warranty-days-custom'),
                     dateReceived: $('date-received').value,
-                    dateDelivered,
+                    dateDelivered: (isClaim && $('claim-date-out')?.value) ? $('claim-date-out').value : dateDelivered,
+                    claimDateIn: isClaim ? ($('claim-date-in')?.value || '') : '',
+                    claimDateOut: isClaim ? ($('claim-date-out')?.value || '') : '',
                     isClaim,
                     claimCount: nextClaimCount,
                     claimRefTicketId,
@@ -7427,9 +7671,23 @@
                     lastClaimTicketId: prev?.lastClaimTicketId || ''
                 };
 
+                if (!prev && isClaim && claimRefTicketId) {
+                    const dupClaim = findOpenClaimForTicket(claimRefTicketId);
+                    if (dupClaim) {
+                        showToast(`บิล ${claimRefTicketId} มีใบเคลม ${dupClaim.id} ค้างอยู่แล้ว ไม่สามารถเปิดซ้ำได้`, 'error');
+                        closeTicketModal();
+                        viewTicketDetail(dupClaim.id, true);
+                        return;
+                    }
+                }
                 if (isClaim) {
+                    if (ticketData.claimDateIn) ticketData.dateReceived = ticketData.claimDateIn;
+                    if (ticketData.claimDateOut) {
+                        ticketData.dateDelivered = ticketData.claimDateOut;
+                        if (ticketData.status !== STATUS_DONE) ticketData.status = STATUS_DONE;
+                    }
                     ticketData.claimBaseEndDate = prev?.claimBaseEndDate || '';
-                    const effectiveDays = computeClaimDays(ticketData, dateDelivered || localISO());
+                    const effectiveDays = computeClaimDays(ticketData, ticketData.dateDelivered || localISO());
                     ticketData.claimWarrantyDays = effectiveDays;
                     if (!prev) {
                         ticketData.claimHistory.push({
@@ -7519,7 +7777,7 @@
             });
         }
 
-        function viewTicketDetail(id) {
+        function viewTicketDetail(id, fromClaims = false) {
             const t = tickets.find(x => x.id === id);
             if (!t) return;
             const charge = Number(t.charge) || 0;
@@ -7595,23 +7853,7 @@
                     ${hasPostPhotos ? `<div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${t.postClaimPhotos.map(src => `<img src="${safeMediaUrl(src)}" data-lightbox="${safeMediaUrl(src)}" class="w-full h-24 object-cover rounded-lg border-2 border-emerald-300 cursor-pointer" alt="หลังเคลม">`).join('')}</div>` : ''}
                     ${hasPostVideos ? `<div class="space-y-2">${t.postClaimVideos.map(v => `<video controls src="${safeMediaUrl(v.url || v.dataUrl)}" class="w-full max-h-60 rounded-lg bg-black"></video>`).join('')}</div>` : ''}
                 </div>` : ''}
-                <div class="bg-white border border-slate-200 rounded-xl p-3 space-y-2.5">
-                    <div class="text-xs font-bold text-slate-800 flex items-center gap-1.5"><i class="fa-solid fa-timeline text-brand-600"></i>ไทม์ไลน์ประวัติ &amp; บันทึกภายใน</div>
-                    <div class="flex gap-2">
-                        <input type="text" id="detail-note-input" placeholder="เพิ่มบันทึก เช่น โทรแจ้งลูกค้าแล้ว..." class="flex-1 px-2.5 py-1.5 rounded-lg border border-slate-300 text-xs outline-none focus:ring-2 focus:ring-blue-500">
-                        <button type="button" id="btn-add-detail-note" class="px-3 py-1.5 rounded-lg bg-brand-600 hover:bg-brand-700 text-white text-xs font-semibold shrink-0">บันทึก</button>
-                    </div>
-                    <div class="space-y-1.5 max-h-40 overflow-y-auto text-xs">
-                        ${(t.timeline && t.timeline.length) ? t.timeline.map(ev => `
-                            <div class="flex items-start gap-2 pl-2 border-l-2 border-blue-200">
-                                <div class="min-w-0">
-                                    <div class="font-semibold text-slate-800">${esc(ev.label)} ${ev.note ? `<span class="font-normal text-slate-600">— ${esc(ev.note)}</span>` : ''}</div>
-                                    <div class="text-[10px] text-slate-400">${esc(formatTimelineTime(ev.time))} • ${esc(ev.by || '')}</div>
-                                </div>
-                            </div>
-                        `).join('') : '<div class="text-slate-400 text-[11px]">ยังไม่มีประวัติไทม์ไลน์</div>'}
-                    </div>
-                </div>
+
                 ${relatedClaims.length ? `<div class="bg-slate-50 border border-slate-200 rounded-xl p-3 text-xs space-y-1.5">
                     <div class="font-bold text-slate-800"><i class="fa-solid fa-timeline mr-1 text-amber-600"></i>บิลที่เชื่อมโยงกัน (งานแรก ↔ งานเคลม)</div>
                     ${relatedClaims.map(r => `<div class="flex items-center justify-between py-1 border-t border-slate-200/70">
@@ -7626,33 +7868,22 @@
             const claimBtn = $('btn-open-claim-from-detail');
             if (claimBtn) claimBtn.onclick = () => startWarrantyClaimForTicket(t.id);
 
-            // Repeat history
-            const repeats = findRepeatTickets(t);
+            // Repeat history hidden per user request
             const repSec = $('repeat-history-section');
-            if (!repeats.length) {
+            if (repSec) {
                 repSec.classList.add('hidden');
                 repSec.innerHTML = '';
-            } else {
-                repSec.classList.remove('hidden');
-                repSec.innerHTML = `
-                    <div class="bg-amber-50 border border-amber-300 rounded-xl p-3.5 space-y-2 text-xs">
-                        <div class="font-bold text-amber-900"><i class="fa-solid fa-clock-rotate-left mr-1.5"></i>พบประวัติการซ่อมซ้ำของเครื่อง/ลูกค้าเดิม (${repeats.length} งาน)</div>
-                        <div class="divide-y divide-amber-200">
-                            ${repeats.map(r => {
-                                const rw = getWarrantyInfo(r);
-                                const isActiveW = ['ACTIVE', 'EXPIRING'].includes(rw.status);
-                                return `<div class="py-2 flex flex-wrap items-center justify-between gap-2">
-                                    <div><span class="font-bold text-brand-800">${esc(r.id)}</span> (${esc(formatDateTH(r.dateReceived))}) — ${esc(r.repairDetails)}</div>
-                                    <span class="px-2 py-0.5 rounded-full font-semibold ${isActiveW ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-200 text-slate-700'}">${isActiveW ? 'อยู่ในประกัน' : 'นอกประกัน'}</span>
-                                </div>`;
-                            }).join('')}
-                        </div>
-                    </div>
-                `;
             }
 
             // Action buttons
-            $('btn-edit-from-detail').onclick = () => { closeDetailModal(); editTicket(t.id); };
+            const editBtnDetail = $('btn-edit-from-detail');
+            editBtnDetail.innerHTML = fromClaims
+                ? '<i class="fa-solid fa-pen-to-square"></i> แก้ไขเคลมประกัน'
+                : '<i class="fa-solid fa-pen-to-square"></i> แก้ไขงานนี้';
+            editBtnDetail.onclick = () => { closeDetailModal(); editTicket(t.id, fromClaims); };
+            ['btn-copy-msg', 'btn-line', 'btn-pay-qr', 'btn-save-png', 'btn-save-to-kb', 'btn-print-ticket', 'btn-void'].forEach(bid => {
+                $(bid)?.classList.toggle('hidden', !!fromClaims);
+            });
             $('btn-delete-from-detail').onclick = () => deleteTicket(t.id);
             $('btn-copy-msg').onclick = () => {
                 const msg = `ร้านไดโนโมบาย (Dino Mobile)\nรหัสงาน: ${t.id}\nรุ่น: ${t.model}\nสถานะ: ${t.status}\nยอดรวม: ฿${charge.toLocaleString()}`;
@@ -7670,15 +7901,7 @@
             if (pngBtn) pngBtn.onclick = () => downloadReceiptPNG(t.id);
             const kbBtn = $('btn-save-to-kb');
             if (kbBtn) kbBtn.onclick = () => openKBModalFromTicket(t.id);
-            const noteBtn = $('btn-add-detail-note');
-            if (noteBtn) noteBtn.onclick = () => {
-                const val = ($('detail-note-input')?.value || '').trim();
-                if (!val) return;
-                appendTimeline(t, 'บันทึกภายใน', val);
-                syncTicketToCloud(t);
-                viewTicketDetail(t.id);
-                showToast('เพิ่มบันทึกในไทม์ไลน์แล้ว');
-            };
+
 
             const voidBtn = $('btn-void');
             voidBtn.textContent = t.warrantyVoid ? 'คืนสิทธิ์ประกัน' : 'ยกเลิกประกัน';
@@ -7699,7 +7922,7 @@
             };
 
             const cancelClaimBtn = $('btn-cancel-claim');
-            cancelClaimBtn.classList.toggle('hidden', !t.isClaim);
+            cancelClaimBtn.classList.toggle('hidden', !t.isClaim && !fromClaims);
             cancelClaimBtn.textContent = t.claimCancelled ? 'คืนสถานะเคลม' : 'ยกเลิกเคลมประกัน';
             cancelClaimBtn.onclick = async () => {
                 if (!await askBox(`${cancelClaimBtn.textContent} ของ ${t.id}?`)) return;
@@ -9474,8 +9697,11 @@
             const isNB = rcTarget === 'notebook';
             const isPB = rcTarget === 'partBill';
             const isDJ = rcTarget === 'dealerJob';
+            const isPC = rcTarget === 'postClaim';
             if ($('rc-subtitle')) {
-                $('rc-subtitle').textContent = isPB
+                $('rc-subtitle').textContent = isPC
+                    ? 'ใช้มือถือสแกนถ่ายรูปหลักฐานการเคลม รูปจะเด้งเข้าบล็อกเคลมอัตโนมัติ'
+                    : isPB
                     ? 'ใช้มือถือสแกนถ่ายบิลอะไหล่ รูปจะเด้งเข้าหน้าสแกนสต็อกอัตโนมัติ'
                     : isNB
                         ? 'ใช้มือถือสแกนถ่ายหน้าสมุดจด รูปจะเด้งเข้าหน้าสแกนอัตโนมัติ'
@@ -9587,6 +9813,7 @@
                     });
                     if (added > 0) {
                         renderMediaPreviews();
+                        if (rcTarget === 'postClaim' && typeof renderClaimEvidencePreview === 'function') renderClaimEvidencePreview();
                         const urls = Array.from(rcReceivedUrls);
                         if ($('rc-count-num')) $('rc-count-num').textContent = urls.length;
                         $('rc-received-grid').innerHTML = urls.map(u => `<div class="aspect-square rounded-lg overflow-hidden border border-slate-200 bg-slate-100"><img src="${safeMediaUrl(u)}" class="w-full h-full object-cover"></div>`).join('');
@@ -9988,7 +10215,7 @@
                         </label>
                         <label class="block space-y-1">
                             <span class="block text-[11px] font-semibold text-slate-600">วันที่รับเครื่อง</span>
-                            <input type="date" value="${esc(r.dateReceived || '')}" onchange="setNBRowField(${i}, 'dateReceived', this.value)" title="เว้นว่าง = วันนี้" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
+                            <input type="text" inputmode="numeric" placeholder="เช่น 2027-01-02 (ว่าง=วันนี้)" value="${esc(r.dateReceived || '')}" onchange="setNBRowField(${i}, 'dateReceived', this.value)" title="รูปแบบ ค.ศ. YYYY-MM-DD (เว้นว่าง = วันนี้)" class="w-full px-2.5 py-1.5 rounded-lg border border-slate-300 bg-white">
                         </label>
                         <label class="block space-y-1">
                             <span class="block text-[11px] font-semibold text-slate-600">ประกันร้าน (วัน)</span>
@@ -10561,7 +10788,7 @@
             if (!sel) return;
             const list = Array.isArray(parts) ? parts : [];
             sel.innerHTML = `<option value="">-- ไม่เบิกอะไหล่จากสต็อก --</option>`
-                + list.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (เหลือ ${Number(p.stock || 0)} • ทุน ฿${Number(p.cost || 0).toLocaleString()})</option>`).join('')
+                + list.map(p => `<option value="${esc(p.id)}">${esc(p.name)} (เหลือ ${Number(p.qty || 0)} • ทุน ฿${Number(p.cost || 0).toLocaleString()})</option>`).join('')
                 + `<option value="__CUSTOM__">+ เพิ่มอะไหล่เอง (ไม่มีในสต็อก)</option>`;
             sel.value = selectedVal || '';
             const box = $('dj-custom-part-box');
@@ -10656,8 +10883,8 @@
             if ($('dj-pin')) $('dj-pin').value = j ? (j.pin || '') : '';
             if ($('dj-passcode')) $('dj-passcode').value = j ? (j.passcode || '') : '';
             if ($('dj-imei')) $('dj-imei').value = j ? (j.imei || '') : '';
-            $('dj-date').value = j ? (j.dateReceived || localISO()) : localISO();
-            if ($('dj-date-returned')) $('dj-date-returned').value = j ? (j.dateReturned || '') : '';
+            setThaiDateValue('dj-date', j ? (j.dateReceived || localISO()) : localISO());
+            setThaiDateValue('dj-date-returned', j ? (j.dateReturned || '') : '');
             updateDealerThaiDates();
             $('dj-symptom').value = j ? (j.symptom || '') : '';
             $('dj-charge').value = j ? (j.charge || '') : '';
@@ -10666,7 +10893,7 @@
             if ($('dj-pay-method')) $('dj-pay-method').value = j ? (j.payMethod || 'วางบิล/เครดิต') : 'วางบิล/เครดิต';
             if ($('dj-tech-name')) $('dj-tech-name').value = j ? (j.technician || '') : '';
             if ($('dj-tech-comm')) $('dj-tech-comm').value = j ? (j.commission || '') : '';
-            $('dj-warranty').value = j ? (j.warrantyDays ?? 30) : 30;
+            setWarrantyDaysSelect('dj-warranty', 'dj-warranty-custom', j ? (j.warrantyDays ?? 30) : 30);
             $('dj-status').value = j ? (j.status || 'รอซ่อม') : 'รอซ่อม';
             $('dj-pay').value = j ? (j.payStatus || 'ค้างจ่าย') : 'ค้างจ่าย';
             $('dj-note').value = j ? (j.note || '') : '';
@@ -10675,7 +10902,9 @@
             if ($('dj-is-warranty-claim')) $('dj-is-warranty-claim').checked = !!j?.isClaim;
             if ($('dj-claim-count-badge')) $('dj-claim-count-badge').textContent = `เคลมครั้งที่ ${Number(j?.claimCount) || 0}`;
             if ($('dj-claim-ref-job-id')) $('dj-claim-ref-job-id').value = j?.claimRefJobId || '';
-            if ($('dj-claim-warranty-days')) $('dj-claim-warranty-days').value = j?.claimWarrantyDays ?? (Number(j?.warrantyDays) > 0 ? Number(j.warrantyDays) : 30);
+            setWarrantyDaysSelect('dj-claim-warranty-days', 'dj-claim-warranty-days-custom', j?.claimWarrantyDays ?? (Number(j?.warrantyDays) > 0 ? Number(j.warrantyDays) : 30));
+            setThaiDateValue('dj-claim-date-in', j?.claimDateIn || (j?.isClaim ? (j?.dateReceived || localISO()) : ''));
+            setThaiDateValue('dj-claim-date-out', j?.claimDateOut || (j?.isClaim ? (j?.dateReturned || '') : ''));
             if ($('dj-claim-note')) $('dj-claim-note').value = j?.claimNote || '';
             if ($('dj-claim-warranty-policy')) $('dj-claim-warranty-policy').value = j?.claimWarrantyPolicy || 'RESET_SELECTED';
             if ($('dj-claim-cost')) $('dj-claim-cost').value = j?.claimCost ? j.claimCost : '';
@@ -10734,13 +10963,15 @@
 
         function renderDealerJobPhotoPreviews() {
             const wrap = $('dj-photos-preview');
-            if (!wrap) return;
-            wrap.innerHTML = djCurrentPhotos.map((u, i) => `
+            const clmWrap = $('dj-claim-evidence-preview');
+            const html = djCurrentPhotos.map((u, i) => `
                 <div class="relative aspect-square rounded-lg overflow-hidden border border-slate-200 bg-slate-100">
                     <img src="${safeMediaUrl(u)}" onclick="openLightbox(this.src)" class="w-full h-full object-cover cursor-pointer">
                     <button type="button" onclick="removeDealerJobPhoto(${i})" class="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-600 text-white text-[10px] flex items-center justify-center shadow">×</button>
                 </div>
             `).join('');
+            if (wrap) wrap.innerHTML = html;
+            if (clmWrap) clmWrap.innerHTML = djCurrentPhotos.length ? html : '<span class="text-xs italic text-slate-400">ยังไม่มีรูปถ่าย</span>';
         }
 
         let _djSavingLock = false;
@@ -10808,7 +11039,7 @@
                 deposit,
                 technician: ($('dj-tech-name')?.value || '').trim(),
                 commission: Math.max(0, Number($('dj-tech-comm')?.value) || 0),
-                warrantyDays: Math.max(0, Number($('dj-warranty').value) || 0),
+                warrantyDays: readWarrantyDaysSelect('dj-warranty', 'dj-warranty-custom'),
                 status: $('dj-status').value,
                 payStatus,
                 dateReceived: $('dj-date').value || localISO(),
@@ -10818,7 +11049,9 @@
                 isClaim: !!$('dj-is-warranty-claim')?.checked,
                 claimRefJobId: ($('dj-claim-ref-job-id')?.value || prev?.claimRefJobId || '').trim(),
                 claimCount: $('dj-is-warranty-claim')?.checked ? Math.max(1, Number(prev?.claimCount) || 1) : (Number(prev?.claimCount) || 0),
-                claimWarrantyDays: Math.max(0, Number($('dj-claim-warranty-days')?.value) || 0),
+                claimWarrantyDays: readWarrantyDaysSelect('dj-claim-warranty-days', 'dj-claim-warranty-days-custom'),
+                claimDateIn: $('dj-is-warranty-claim')?.checked ? ($('dj-claim-date-in')?.value || '') : '',
+                claimDateOut: $('dj-is-warranty-claim')?.checked ? ($('dj-claim-date-out')?.value || '') : '',
                 claimNote: ($('dj-claim-note')?.value || '').trim(),
                 claimWarrantyPolicy: $('dj-claim-warranty-policy')?.value || 'RESET_SELECTED',
                 claimCost: $('dj-is-warranty-claim')?.checked ? Math.max(0, Number($('dj-claim-cost')?.value) || 0) : 0,
@@ -10931,13 +11164,17 @@
 
         let selectedDealerStatusChip = 'ALL';
 
+        let _dealerClaimLock = false;
         async function startDealerClaim(jobId) {
+            if (_dealerClaimLock) return;
             const orig = dealerJobs.find(x => x.id === jobId);
             if (!orig) return;
             if (orig.warrantyVoid) { showToast('งานนี้ถูกยกเลิกประกันแล้ว', 'error'); return; }
+            const openClaim = findOpenClaimForDealerJob(orig.id);
+            if (openClaim) { showToast('งานนี้มีใบเคลมค้างอยู่แล้ว ไม่สามารถเปิดซ้ำได้', 'error'); openDealerJobDetail(openClaim.id, true); return; }
             const claimsOfOrig = dealerJobs.filter(x => x.isClaim && x.claimRefJobId === orig.id);
-            const openClaim = claimsOfOrig.find(x => !x.claimCancelled && x.status !== 'ส่งคืนแล้ว');
-            if (openClaim) { showToast('งานนี้มีใบเคลมค้างอยู่แล้ว', 'error'); openDealerJobDetail(openClaim.id); return; }
+            _dealerClaimLock = true;
+            try {
             if (!await askBox(`เปิดใบรับเคลมประกันสำหรับ "${orig.model}" (${orig.shopName || '-'})?\nระบบจะสร้างบิลเคลมแยกต่างหากและเก็บประวัติอ้างอิงบิลเดิม`)) return;
             const nextCount = claimsOfOrig.length + 1;
             const today = localISO();
@@ -10984,6 +11221,9 @@
             closeDealerJobDetail();
             openDealerJobModal(claimId);
             showToast('กรอกอาการเคลม/ทุน แล้วกดบันทึกเพื่อเปิดใบเคลม');
+            } finally {
+                _dealerClaimLock = false;
+            }
         }
 
         let pendingDealerClaim = null;
@@ -11022,7 +11262,6 @@
             if (db) db.collection(DEALER_JOBS_COLLECTION).doc(jobId).set({ status: j.status, dateReturned: j.dateReturned, warrantyVoid: false, updatedAt: j.updatedAt }, { merge: true }).catch(() => {});
             renderDealersTab();
             if (typeof renderDealerClaimsInTab === 'function') renderDealerClaimsInTab();
-            if (typeof renderDealerWarrantyInTab === 'function') renderDealerWarrantyInTab();
             if (!$('dealer-job-detail-modal')?.classList.contains('hidden')) openDealerJobDetail(jobId);
             showToast('ส่งคืนเครื่องเคลมและเริ่มนับประกันใหม่แล้ว');
         }
@@ -11063,9 +11302,12 @@
                     const orig = dealerJobs.find(x => x.id === j.claimRefJobId);
                     let left = 0;
                     if (orig?.dateReturned) {
-                        const end = new Date(orig.dateReturned);
-                        end.setDate(end.getDate() + (Number(orig.warrantyDays) || 0));
-                        left = Math.max(0, Math.round((end - new Date(j.dateReturned || localISO())) / 86400000));
+                        const end = parseLocalDate(orig.dateReturned);
+                        const ref = parseLocalDate(j.dateReturned || localISO());
+                        if (end && ref) {
+                            end.setDate(end.getDate() + (Number(orig.warrantyDays) || 0));
+                            left = Math.max(0, Math.round((end - ref) / 86400000));
+                        }
                     }
                     days = left + extra;
                 }
@@ -11086,15 +11328,15 @@
             const today = new Date(); today.setHours(0, 0, 0, 0); end.setHours(0, 0, 0, 0);
             const diff = Math.ceil((end - today) / 86400000);
             if (diff < 0) {
-                return { status: 'EXPIRED', label: `หมดประกัน (เกิน ${Math.abs(diff)} วัน)`, badge: 'bg-rose-50 text-rose-700 border border-rose-200', endDate: end, endIso, daysLeft: diff };
+                return { status: 'EXPIRED', label: `หมดประกัน (เกิน ${Math.abs(diff)} วัน)`, badge: 'bg-rose-600 text-white border border-rose-700 font-bold shadow-sm', endDate: end, endIso, daysLeft: diff };
             }
             if (diff === 0) {
-                return { status: 'EXPIRING', label: `หมดประกันวันนี้`, badge: 'bg-amber-100 text-amber-900 border border-amber-300', endDate: end, endIso, daysLeft: 0 };
+                return { status: 'EXPIRING', label: `หมดประกันวันนี้`, badge: 'bg-orange-500 text-white border border-orange-600 font-bold shadow-sm', endDate: end, endIso, daysLeft: 0 };
             }
             if (diff <= 7) {
-                return { status: 'EXPIRING', label: `ใกล้หมด • เหลือ ${diff} วัน`, badge: 'bg-amber-100 text-amber-900 border border-amber-300', endDate: end, endIso, daysLeft: diff };
+                return { status: 'EXPIRING', label: `ใกล้หมด • เหลือ ${diff} วัน`, badge: 'bg-orange-500 text-white border border-orange-600 font-bold shadow-sm', endDate: end, endIso, daysLeft: diff };
             }
-            return { status: 'ACTIVE', label: `ในประกัน • เหลือ ${diff} วัน`, badge: 'bg-emerald-50 text-emerald-700 border border-emerald-200', endDate: end, endIso, daysLeft: diff };
+            return { status: 'ACTIVE', label: `ในประกัน • เหลือ ${diff} วัน`, badge: 'bg-emerald-600 text-white border border-emerald-700 font-bold shadow-sm', endDate: end, endIso, daysLeft: diff };
         }
 
         async function toggleDealerWarrantyVoid(jobId) {
@@ -11107,7 +11349,6 @@
             saveDealerJobs();
             if (db) db.collection(DEALER_JOBS_COLLECTION).doc(jobId).set({ warrantyVoid: nextVoid, updatedAt: j.updatedAt }, { merge: true }).catch(() => {});
             renderDealersTab();
-            if (typeof renderDealerWarrantyInTab === 'function') renderDealerWarrantyInTab();
             openDealerJobDetail(jobId);
             showToast(nextVoid ? 'ยกเลิกประกันงานส่งแล้ว' : 'เปิดประกันงานส่งคืนแล้ว');
         }
@@ -11189,8 +11430,8 @@
         function resetDealerFilters() {
             selectedDealerStatusChip = 'ALL';
             if ($('dealer-search-input')) $('dealer-search-input').value = '';
-            if ($('dealer-date-from')) $('dealer-date-from').value = '';
-            if ($('dealer-date-to')) $('dealer-date-to').value = '';
+            setThaiDateValue('dealer-date-from', '');
+            setThaiDateValue('dealer-date-to', '');
             if ($('dealer-status-filter')) $('dealer-status-filter').value = 'ALL';
             if ($('dealer-pay-filter')) $('dealer-pay-filter').value = 'ALL';
             if ($('dealer-warranty-filter')) $('dealer-warranty-filter').value = 'ALL';
@@ -11262,8 +11503,9 @@
         }
 
         function renderDealersTab() {
+            const baseDealerJobs = dealerJobs.filter(j => !isDealerClaimJob(j));
             const badge = $('badge-dealers');
-            if (badge) badge.textContent = dealerJobs.filter(j => !isDealerClaimJob(j)).length;
+            if (badge) badge.textContent = baseDealerJobs.length;
 
             if (selectedDealerShopId !== 'ALL' && !dealerShops.some(s => s.id === selectedDealerShopId)) {
                 selectedDealerShopId = 'ALL';
@@ -11273,9 +11515,9 @@
             const totalPaid = dealerJobs.reduce((s, j) => s + (j.payStatus === 'จ่ายแล้ว' ? (Number(j.charge) || 0) : (Number(j.deposit) || 0)), 0);
             const totalCost = dealerJobs.reduce((s, j) => s + (Number(j.cost) || 0) + (Number(j.commission) || 0) + (Number(j.claimCost) || 0), 0);
             const totalProfit = dealerJobs.reduce((s, j) => s + (Number(j.charge) || 0) - (Number(j.cost) || 0) - (Number(j.commission) || 0) - (Number(j.claimCost) || 0), 0);
-            const pendingCnt = dealerJobs.filter(j => j.status === 'รอซ่อม' || j.status === 'กำลังซ่อม' || j.status === 'รออะไหล่').length;
+            const pendingCnt = baseDealerJobs.filter(j => j.status === 'รอซ่อม' || j.status === 'กำลังซ่อม' || j.status === 'รออะไหล่').length;
             if ($('dl-kpi-shops')) $('dl-kpi-shops').textContent = dealerShops.length;
-            if ($('dl-kpi-jobs')) $('dl-kpi-jobs').textContent = dealerJobs.length;
+            if ($('dl-kpi-jobs')) $('dl-kpi-jobs').textContent = baseDealerJobs.length;
             if ($('dl-kpi-pending')) $('dl-kpi-pending').textContent = pendingCnt;
             if ($('dl-kpi-unpaid')) $('dl-kpi-unpaid').textContent = '฿' + totalUnpaid.toLocaleString();
             if ($('dl-kpi-paid')) $('dl-kpi-paid').textContent = '฿' + totalPaid.toLocaleString();
@@ -11286,12 +11528,13 @@
             if (summarySection) summarySection.classList.toggle('hidden', selectedDealerShopId !== 'ALL');
             if (summaryGrid) {
                 summaryGrid.innerHTML = dealerShops.length ? dealerShops.map(s => {
-                    const sJobs = dealerJobs.filter(j => !isDealerClaimJob(j) && j.shopId === s.id);
-                    const sUnpaidList = sJobs.filter(j => j.payStatus !== 'จ่ายแล้ว');
-                    const sUnpaidAmt = sUnpaidList.reduce((acc, j) => acc + Math.max(0, (Number(j.charge) || 0) - (Number(j.deposit) || 0)), 0);
-                    const sPaidAmt = sJobs.reduce((acc, j) => acc + (j.payStatus === 'จ่ายแล้ว' ? (Number(j.charge) || 0) : (Number(j.deposit) || 0)), 0);
-                    const sCost = sJobs.reduce((acc, j) => acc + (Number(j.cost) || 0) + (Number(j.commission) || 0) + (Number(j.claimCost) || 0), 0);
-                    const sProfit = sJobs.reduce((acc, j) => acc + (Number(j.charge) || 0) - (Number(j.cost) || 0) - (Number(j.commission) || 0) - (Number(j.claimCost) || 0), 0);
+                    const sAllJobs = dealerJobs.filter(j => j.shopId === s.id);
+                    const sJobs = sAllJobs.filter(j => !isDealerClaimJob(j));
+                    const sUnpaidList = sAllJobs.filter(j => j.payStatus !== 'จ่ายแล้ว' && Math.max(0, (Number(j.charge) || 0) - (Number(j.deposit) || 0)) > 0);
+                    const sUnpaidAmt = sAllJobs.filter(j => j.payStatus !== 'จ่ายแล้ว').reduce((acc, j) => acc + Math.max(0, (Number(j.charge) || 0) - (Number(j.deposit) || 0)), 0);
+                    const sPaidAmt = sAllJobs.reduce((acc, j) => acc + (j.payStatus === 'จ่ายแล้ว' ? (Number(j.charge) || 0) : (Number(j.deposit) || 0)), 0);
+                    const sCost = sAllJobs.reduce((acc, j) => acc + (Number(j.cost) || 0) + (Number(j.commission) || 0) + (Number(j.claimCost) || 0), 0);
+                    const sProfit = sAllJobs.reduce((acc, j) => acc + (Number(j.charge) || 0) - (Number(j.cost) || 0) - (Number(j.commission) || 0) - (Number(j.claimCost) || 0), 0);
                     return `
                         <div onclick="selectDealerShop('${esc(s.id)}')" class="cursor-pointer bg-white hover:border-yellow-400 hover:shadow-md rounded-2xl border ${sUnpaidAmt > 0 ? 'border-rose-200' : 'border-slate-200'} p-4 space-y-2.5 transition">
                             <div class="flex items-start justify-between gap-2">
@@ -11332,7 +11575,7 @@
 
             const chips = $('dealer-shop-chips');
             if (chips) {
-                const allBtn = `<button type="button" onclick="selectDealerShop('ALL')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition ${selectedDealerShopId === 'ALL' ? 'bg-brand-700 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">ทั้งหมด (${dealerJobs.length})</button>`;
+                const allBtn = `<button type="button" onclick="selectDealerShop('ALL')" class="px-3 py-1.5 rounded-full text-xs font-bold whitespace-nowrap shrink-0 transition ${selectedDealerShopId === 'ALL' ? 'bg-brand-700 text-white shadow-sm' : 'bg-slate-100 text-slate-700 hover:bg-slate-200'}">ทั้งหมด (${baseDealerJobs.length})</button>`;
                 const shopBtns = dealerShops.map(s => {
                     const cnt = dealerJobs.filter(j => !isDealerClaimJob(j) && j.shopId === s.id).length;
                     const active = selectedDealerShopId === s.id;
@@ -11479,19 +11722,39 @@
                         </div>
                         ${statusSelect(j, 'status-select-mobile js-stop-prop shrink-0')}
                     </div>
-                    <div class="bg-slate-50/90 border border-slate-100 rounded-xl px-3 py-2">
-                        <div class="text-sm font-semibold text-slate-800 flex items-center gap-1.5"><i class="fa-solid fa-mobile-screen-button text-slate-400 text-xs"></i><span class="truncate">${esc(j.model || '-')}</span></div>
-                        <p class="text-xs text-slate-600 mt-0.5 line-clamp-2">${esc(j.symptom || '-')}</p>
+                    <div class="bg-slate-50 border border-slate-200 rounded-xl p-2.5 space-y-1">
+                        <div class="text-sm font-bold text-slate-900 flex items-center gap-1.5"><i class="fa-solid fa-mobile-screen-button text-indigo-500 text-xs"></i><span class="truncate">${esc(j.model || '-')}</span></div>
+                        <p class="text-xs text-slate-700 leading-relaxed line-clamp-2">${esc(j.symptom || '-')}</p>
                     </div>
-                    <div class="flex flex-wrap items-center gap-1.5 js-stop-prop">
-                        ${r.phone.length >= 3 ? `<a href="tel:${esc(r.phone)}" class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-blue-50 border border-blue-200 text-blue-700 text-xs font-semibold"><i class="fa-solid fa-phone text-[11px]"></i> ${esc(r.shop.phone)}</a>` : ''}
-                        ${r.pass.length ? `<button type="button" data-dj-showpass class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg bg-slate-100 border border-slate-200 text-slate-700 text-xs font-semibold"><i class="fa-solid fa-key text-[11px] text-amber-600"></i> ดูรหัส</button>` : ''}
-                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] font-medium ${r.w.badge} ml-auto">${esc(r.w.label)}</span>
+                    <div class="grid grid-cols-2 gap-2 js-stop-prop">
+                        <div class="bg-blue-50/70 border border-blue-200 rounded-xl px-2.5 py-1.5">
+                            <div class="text-[10px] font-semibold text-blue-700"><i class="fa-solid fa-phone mr-1"></i>เบอร์โทรร้าน</div>
+                            ${r.phone.length >= 3 ? `<a href="tel:${esc(r.phone)}" class="block text-xs font-bold text-blue-900 truncate hover:underline">${esc(r.shop.phone)}</a>` : `<div class="text-xs text-slate-400">-</div>`}
+                        </div>
+                        <div class="bg-amber-50/70 border border-amber-200 rounded-xl px-2.5 py-1.5">
+                            <div class="text-[10px] font-semibold text-amber-800"><i class="fa-solid fa-key mr-1"></i>รหัสเครื่อง</div>
+                            ${r.pass.length ? `<button type="button" data-dj-showpass class="text-xs font-bold text-amber-900 hover:underline text-left">ดูรหัส (${r.pass.length})</button>` : `<div class="text-xs text-slate-400">ไม่มีรหัส</div>`}
+                        </div>
                     </div>
-                    ${r.pass.length ? `<div data-dj-pass class="hidden js-stop-prop bg-amber-50 border border-amber-200 rounded-xl px-3 py-2 text-xs text-amber-950 font-medium space-y-0.5">${r.pass.map(l => `<div>${l}</div>`).join('')}</div>` : ''}
-                    <div class="pt-2 border-t border-slate-100 flex items-center justify-between gap-2 flex-wrap">
-                        <div class="flex items-center gap-1.5 flex-wrap"><span class="text-[11px] text-slate-500">ค่าซ่อม</span><span class="text-base font-bold text-blue-700">฿${r.charge.toLocaleString()}</span>${payBtn(r)}${j.technician ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200"><i class="fa-solid fa-user-gear mr-0.5"></i>${esc(j.technician)}</span>` : ''}</div>
-                        <div class="owner-only flex items-baseline gap-1"><span class="text-[11px] text-slate-500">กำไร</span><span class="text-sm font-bold ${r.profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${r.profit >= 0 ? '+' : ''}฿${r.profit.toLocaleString()}</span></div>
+                    ${r.pass.length ? `<div data-dj-pass class="hidden js-stop-prop bg-amber-50 border border-amber-300 rounded-xl px-3 py-2 text-xs text-amber-950 font-semibold space-y-0.5">${r.pass.map(l => `<div>${l}</div>`).join('')}</div>` : ''}
+                    <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] bg-slate-50/80 border border-slate-100 rounded-xl px-2.5 py-1.5">
+                        <div class="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-slate-600">
+                            <span><strong class="text-slate-700">รับ:</strong> ${esc(j.dateReceived ? formatDateTH(j.dateReceived) : '-')}</span>
+                            <span><strong class="text-slate-700">ส่ง:</strong> ${esc(j.dateReturned ? formatDateTH(j.dateReturned) : 'ยังไม่ส่ง')}</span>
+                        </div>
+                        <span class="inline-flex items-center px-2.5 py-1 rounded-full text-[11px] ${r.w.badge}">${esc(r.w.label)}</span>
+                    </div>
+                    <div class="pt-2 border-t border-slate-100 space-y-2 js-stop-prop">
+                        <div class="flex items-center justify-between gap-2 flex-wrap">
+                            <div class="flex items-center gap-1.5 flex-wrap"><span class="text-[11px] text-slate-500">ค่าซ่อม</span><span class="text-base font-extrabold text-indigo-700">฿${r.charge.toLocaleString()}</span>${payBtn(r)}${j.technician ? `<span class="text-[10px] font-medium px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200"><i class="fa-solid fa-user-gear mr-0.5"></i>${esc(j.technician)}</span>` : ''}</div>
+                            <div class="owner-only flex items-baseline gap-1"><span class="text-[11px] text-slate-500">กำไร</span><span class="text-sm font-extrabold ${r.profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${r.profit >= 0 ? '+' : ''}฿${r.profit.toLocaleString()}</span></div>
+                        </div>
+                        ${!j.isClaim && !j.warrantyVoid ? (() => {
+                            const oc = findOpenClaimForDealerJob(j.id);
+                            return oc
+                                ? `<button type="button" data-dj-view-open-claim="${esc(oc.id)}" class="w-full py-1.5 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 border border-slate-300 text-slate-700 text-xs font-bold flex items-center justify-center gap-1.5 transition"><i class="fa-solid fa-lock text-amber-600"></i> มีใบเคลมค้างอยู่ • แตะเพื่อดู</button>`
+                                : `<button type="button" data-dj-open-claim="${esc(j.id)}" class="w-full py-1.5 px-3 rounded-xl bg-amber-50 hover:bg-amber-100 border border-amber-300 text-amber-900 text-xs font-bold flex items-center justify-center gap-1.5 transition"><i class="fa-solid fa-rotate-left"></i> เปิดใบรับเคลม</button>`;
+                        })() : ''}
                     </div>
                 </article>`; }).join('');
 
@@ -11506,6 +11769,8 @@
                     renderDealersTab();
                 });
                 root.querySelectorAll('[data-dj-pay]').forEach(b => b.onclick = e => { e.stopPropagation(); toggleDealerJobPay(b.dataset.djPay); });
+                root.querySelectorAll('[data-dj-open-claim]').forEach(b => b.onclick = e => { e.stopPropagation(); startDealerClaim(b.dataset.djOpenClaim); });
+                root.querySelectorAll('[data-dj-view-open-claim]').forEach(b => b.onclick = e => { e.stopPropagation(); showToast('งานส่งนี้มีใบเคลมค้างอยู่แล้ว', 'error'); openDealerJobDetail(b.dataset.djViewOpenClaim, true); });
                 root.querySelectorAll('[data-dj-showpass]').forEach(b => b.onclick = () => b.closest('article').querySelector('[data-dj-pass]').classList.toggle('hidden'));
             });
             updateDealerSelectionUI();
@@ -11564,7 +11829,7 @@
             renderDealersTab();
         }
 
-        function openDealerJobDetail(jobId) {
+        function openDealerJobDetail(jobId, fromClaims = false) {
             const j = dealerJobs.find(x => x.id === jobId);
             if (!j) return;
             const shop = dealerShops.find(s => s.id === j.shopId);
@@ -11617,7 +11882,13 @@
                 ${j.note ? `<div class="bg-amber-50/60 border border-amber-200 rounded-xl p-3 text-xs text-slate-700"><strong>หมายเหตุ:</strong> ${esc(j.note)}</div>` : ''}
                 ${photos.length ? `<div class="space-y-1.5"><div class="text-xs font-semibold text-slate-500">รูปถ่ายหลักฐาน (${photos.length})</div><div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${photos.map(u => `<img src="${safeMediaUrl(u)}" onclick="openLightbox(this.src)" class="aspect-square rounded-xl object-cover border border-slate-200 cursor-pointer hover:opacity-90">`).join('')}</div></div>` : ''}
             `;
-            $('djd-footer').innerHTML = `
+            $('djd-footer').innerHTML = fromClaims ? `
+                <div class="flex flex-wrap gap-2">
+                    <button type="button" id="djd-edit" class="bg-amber-500 hover:bg-amber-600 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition"><i class="fa-solid fa-pen-to-square"></i> แก้ไขเคลมประกัน</button>
+                    <button type="button" onclick="toggleDealerClaimCancel('${esc(j.id)}')" class="px-3.5 py-2 rounded-lg border bg-amber-50 border-amber-300 text-amber-800 hover:bg-amber-100 text-xs sm:text-sm font-bold">${j.claimCancelled ? 'คืนสถานะเคลม' : 'ยกเลิกเคลมประกัน'}</button>
+                    <button type="button" onclick="closeDealerJobDetail(); deleteDealerJob('${esc(j.id)}')" class="px-3.5 py-2 rounded-lg bg-rose-50 hover:bg-rose-100 text-rose-700 border border-rose-300 text-xs sm:text-sm font-bold"><i class="fa-solid fa-trash-can mr-1"></i>ลบงาน</button>
+                </div>
+            ` : `
                 <div class="flex flex-wrap gap-2">
                     <button type="button" id="djd-edit" class="bg-amber-500 hover:bg-amber-600 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition"><i class="fa-solid fa-pen-to-square"></i> แก้ไขงานนี้</button>
                     <button type="button" id="djd-copy" class="bg-emerald-600 hover:bg-emerald-700 text-white px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-1.5 transition"><i class="fa-regular fa-copy"></i> คัดลอกข้อความ</button>
@@ -11637,15 +11908,17 @@
             `;
             const message = `ร้านไดโนโมบาย (Dino Mobile)\nเรียนร้าน ${j.shopName || '-'}\nเลขบิล: ${j.slipNo ? '#' + j.slipNo : j.id}\nรุ่น: ${j.model}\nอาการ: ${j.symptom || '-'}\nสถานะ: ${j.status}\nค่าซ่อม: ฿${charge.toLocaleString()}\nค้างชำระ: ฿${balance.toLocaleString()}`;
             $('djd-edit').onclick = () => { closeDealerJobDetail(); openDealerJobModal(j.id); };
-            $('djd-copy').onclick = () => {
-                navigator.clipboard?.writeText(message);
-                showToast('คัดลอกข้อความแจ้งร้านส่งแล้ว');
-            };
-            $('djd-line').onclick = () => window.open('https://line.me/R/share?text=' + encodeURIComponent(message), '_blank', 'noopener');
-            $('djd-qr').onclick = () => { closeDealerJobDetail(); openPromptPayModal(j.id); };
-            $('djd-png').onclick = () => downloadReceiptPNG(j.id);
-            $('djd-kb').onclick = () => openKBModalFromTicket(j.id);
-            $('djd-print').onclick = () => printTicket(dealerAsTicket(j.id));
+            if (!fromClaims) {
+                $('djd-copy').onclick = () => {
+                    navigator.clipboard?.writeText(message);
+                    showToast('คัดลอกข้อความแจ้งร้านส่งแล้ว');
+                };
+                $('djd-line').onclick = () => window.open('https://line.me/R/share?text=' + encodeURIComponent(message), '_blank', 'noopener');
+                $('djd-qr').onclick = () => { closeDealerJobDetail(); openPromptPayModal(j.id); };
+                $('djd-png').onclick = () => downloadReceiptPNG(j.id);
+                $('djd-kb').onclick = () => openKBModalFromTicket(j.id);
+                $('djd-print').onclick = () => printTicket(dealerAsTicket(j.id));
+            }
             $('dealer-job-detail-modal')?.classList.remove('hidden');
         }
 
@@ -11656,12 +11929,12 @@
         function openDealerShopDetail(shopId) {
             const s = dealerShops.find(x => x.id === shopId);
             if (!s) { showToast('ไม่พบข้อมูลร้านส่งนี้', 'error'); return; }
-            const sJobs = dealerJobs.filter(j => j.shopId === shopId);
-            const unpaidList = sJobs.filter(j => j.payStatus !== 'จ่ายแล้ว');
-            const unpaidAmt = unpaidList.reduce((acc, j) => acc + (Number(j.charge) || 0), 0);
-            const paidAmt = sJobs.filter(j => j.payStatus === 'จ่ายแล้ว').reduce((acc, j) => acc + (Number(j.charge) || 0), 0);
-            const costAmt = sJobs.reduce((acc, j) => acc + (Number(j.cost) || 0), 0);
-            const profitAmt = (unpaidAmt + paidAmt) - costAmt;
+            const sAllJobs = dealerJobs.filter(j => j.shopId === shopId);
+            const sJobs = sAllJobs.filter(j => !isDealerClaimJob(j));
+            const unpaidList = sAllJobs.filter(j => j.payStatus !== 'จ่ายแล้ว' && Math.max(0, (Number(j.charge) || 0) - (Number(j.deposit) || 0)) > 0);
+            const unpaidAmt = sAllJobs.filter(j => j.payStatus !== 'จ่ายแล้ว').reduce((acc, j) => acc + Math.max(0, (Number(j.charge) || 0) - (Number(j.deposit) || 0)), 0);
+            const paidAmt = sAllJobs.reduce((acc, j) => acc + (j.payStatus === 'จ่ายแล้ว' ? (Number(j.charge) || 0) : (Number(j.deposit) || 0)), 0);
+            const profitAmt = sAllJobs.reduce((acc, j) => acc + (Number(j.charge) || 0) - (Number(j.cost) || 0) - (Number(j.commission) || 0) - (Number(j.claimCost) || 0), 0);
 
             $('dsd-title').innerHTML = `<i class="fa-solid fa-store"></i> ${esc(s.name)}`;
             $('dsd-body').innerHTML = `
@@ -11707,7 +11980,7 @@
             resetCloudPass, cloudLogout, toggleStayLoggedIn, exportData, importData, renderTickets,
             setDashboardDateToday, resetDashboardDateFilter, openSearchFilterModal, closeSearchFilterModal, clearSearchText, resetAllTicketFilters, syncChipsFromSelect, selectYearlyRow, renderWarrantyTab, setClaimChip, renderClaimsTab, openFinanceFilterModal, closeFinanceFilterModal, renderFinanceTab,
             renderPartsTab, openPartModal, closePartModal, savePart, saveLowStockThreshold,
-            toggleSelectAllParts, deleteSelectedParts, toggleSelectAllTickets, clearSelectedTickets, deleteSelectedTickets, openShiftFilterModal, closeShiftFilterModal, setShiftDateToday, onShiftModeChange, syncShiftSelectorsToHidden,
+            toggleSelectAllParts, deleteSelectedParts, toggleSelectAllTickets, clearSelectedTickets, deleteSelectedTickets, toggleTicketPaymentQuick, handleClaimEvidenceUpload, renderClaimEvidencePreview, openShiftFilterModal, closeShiftFilterModal, setShiftDateToday, onShiftModeChange, syncShiftSelectorsToHidden,
             exportShiftSummaryCSV, printShiftSummary, openYearlyFilterModal, closeYearlyFilterModal, resetYearlyFilters, renderYearlyTab, exportYearlyCSV,
             openNewTicketModal, closeTicketModal, editTicket, saveTicket, applyPartCost,
             calcProfitPreview, clearPattern, toggleClaimFields, handleImageUpload,
@@ -11733,6 +12006,14 @@
             initPatternCanvas();
             initThaiDatePicker('date-received', 'date-received-picker');
             initThaiDatePicker('date-delivered', 'date-delivered-picker');
+            initThaiDatePicker('claim-date-in', 'claim-date-in-picker');
+            initThaiDatePicker('claim-date-out', 'claim-date-out-picker');
+            initThaiDatePicker('dj-date', 'dj-date-picker');
+            initThaiDatePicker('dj-date-returned', 'dj-date-returned-picker');
+            initThaiDatePicker('dj-claim-date-in', 'dj-claim-date-in-picker');
+            initThaiDatePicker('dj-claim-date-out', 'dj-claim-date-out-picker');
+            initThaiDatePicker('dealer-date-from', 'dealer-date-from-picker');
+            initThaiDatePicker('dealer-date-to', 'dealer-date-to-picker');
             populateShiftSelectors(localISO());
             onShiftModeChange();
             applyListViewMode(getListViewMode());
