@@ -7857,9 +7857,15 @@
         function viewTicketDetail(id, fromClaims = false) {
             const t = tickets.find(x => x.id === id);
             if (!t) return;
-            const charge = Number(t.charge) || 0;
-            const cost = Number(t.cost) || 0;
-            const profit = charge - cost - getClaimCostValue(t);
+            const origTicket = (t.isClaim && t.claimRefTicketId) ? tickets.find(x => x.id === t.claimRefTicketId) : null;
+            const moneyTicket = (t.isClaim && origTicket && !Number(t.charge) && !Number(t.cost)) ? origTicket : t;
+            const payInfo = getPaymentInfo(moneyTicket);
+            const charge = Number(t.charge) || Number(origTicket?.charge) || 0;
+            const cost = Number(t.cost) || Number(origTicket?.cost) || 0;
+            const clmCost = getClaimCostValue(t);
+            const totalCost = cost + clmCost;
+            const balance = payInfo.balance;
+            const profit = charge - totalCost;
             const patternImg = t.patternImg || generatePatternImage(t.pattern);
             const wInfo = getWarrantyInfo(t);
             const relatedClaims = tickets.filter(x => x.id !== t.id && !x.claimCancelled && (x.claimRefTicketId === t.id || (t.claimRefTicketId && x.id === t.claimRefTicketId)));
@@ -7898,17 +7904,18 @@
                     <div class="grid grid-cols-3 sm:grid-cols-4 gap-2">${t.photos.map(src => `<img src="${safeMediaUrl(src)}" data-lightbox="${safeMediaUrl(src)}" class="w-full h-24 object-cover rounded-lg border cursor-pointer" alt="รูปอาการเสีย">`).join('')}</div>
                 </div>` : ''}
                 ${t.videos?.length ? `<div class="space-y-2">${t.videos.map(v => `<video controls src="${safeMediaUrl(v.url || v.dataUrl)}" class="w-full max-h-60 rounded-lg bg-black"></video>`).join('')}</div>` : ''}
-                <div class="bg-slate-50 p-3 rounded-xl border space-y-2.5">
-                    <div class="grid grid-cols-3 gap-2 text-center">
-                        <div><div class="text-xs text-slate-500">ราคาซ่อม</div><div class="font-bold text-blue-700">฿${charge.toLocaleString()}</div></div>
-                        <div class="owner-only"><div class="text-xs text-slate-500">ทุนอะไหล่</div><div class="font-bold text-rose-600">฿${cost.toLocaleString()}</div></div>
-                        <div class="owner-only"><div class="text-xs text-slate-500">กำไร</div><div class="font-bold ${profit >= 0 ? 'text-emerald-600' : 'text-rose-600'}">${profit >= 0 ? '+' : ''}฿${profit.toLocaleString()}</div></div>
+                <div class="space-y-2.5">
+                    <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
+                        <div class="bg-slate-50 rounded-xl border border-slate-200 p-2.5"><div class="text-[11px] text-slate-500">ราคาซ่อม</div><div class="text-base font-extrabold text-slate-900 tabular-nums">฿${charge.toLocaleString()}</div></div>
+                        <div class="bg-amber-50 rounded-xl border border-amber-200 p-2.5"><div class="text-[11px] text-amber-700">ค้างชำระ</div><div class="text-base font-extrabold text-rose-600 tabular-nums">฿${balance.toLocaleString()}</div></div>
+                        <div class="owner-only bg-rose-50 rounded-xl border border-rose-200 p-2.5"><div class="text-[11px] text-rose-600">ต้นทุน${clmCost > 0 ? '+เคลม' : ''}</div><div class="text-base font-extrabold text-rose-700 tabular-nums">฿${totalCost.toLocaleString()}</div></div>
+                        <div class="owner-only bg-emerald-50 rounded-xl border border-emerald-200 p-2.5"><div class="text-[11px] text-emerald-700">กำไรสุทธิ</div><div class="text-base font-extrabold ${profit >= 0 ? 'text-emerald-700' : 'text-rose-600'} tabular-nums">฿${profit.toLocaleString()}</div></div>
                     </div>
-                    <div class="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-slate-200 text-xs">
+                    <div class="flex flex-wrap items-center justify-between gap-2 px-1 text-xs">
                         <div class="flex items-center gap-1.5 flex-wrap">
-                            <span class="font-bold px-2.5 py-0.5 rounded-full ${getPaymentInfo(t).badge}">${esc(getPaymentInfo(t).label)}</span>
-                            <span class="text-slate-600">(${esc(getPaymentInfo(t).methodLabel)})</span>
-                            ${getPaymentInfo(t).balance > 0 ? `<span class="text-rose-600 font-bold">ค้างชำระ ฿${getPaymentInfo(t).balance.toLocaleString()}</span>` : ''}
+                            <span class="font-bold px-2.5 py-0.5 rounded-full ${payInfo.badge}">${esc(payInfo.label)}</span>
+                            <span class="text-slate-600">(${esc(payInfo.methodLabel)})</span>
+                            ${t.isClaim && origTicket ? `<span class="text-[11px] text-slate-500">• อ้างอิงยอดบิลเดิม ${esc(origTicket.id)}</span>` : ''}
                         </div>
                         ${t.technician ? `<span class="px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700 border border-indigo-200 font-semibold"><i class="fa-solid fa-user-gear mr-1"></i>ช่าง: ${esc(t.technician)}${t.technicianCommission ? ` (คอม ฿${Number(t.technicianCommission).toLocaleString()})` : ''}</span>` : ''}
                     </div>
@@ -11952,11 +11959,13 @@
             const j = dealerJobs.find(x => x.id === jobId);
             if (!j) return;
             const shop = dealerShops.find(s => s.id === j.shopId);
-            const isPaid = j.payStatus === 'จ่ายแล้ว';
-            const charge = Number(j.charge) || 0;
-            const cost = Number(j.cost) || 0;
-            const comm = Number(j.commission) || 0;
-            const deposit = isPaid ? charge : (Number(j.deposit) || 0);
+            const origJob = (j.isClaim && j.claimRefJobId) ? dealerJobs.find(x => x.id === j.claimRefJobId) : null;
+            const moneySrc = (j.isClaim && origJob && !Number(j.charge) && !Number(j.cost)) ? origJob : j;
+            const isPaid = moneySrc.payStatus === 'จ่ายแล้ว';
+            const charge = Number(j.charge) || Number(origJob?.charge) || 0;
+            const cost = Number(j.cost) || Number(origJob?.cost) || 0;
+            const comm = Number(j.commission) || Number(origJob?.commission) || 0;
+            const deposit = isPaid ? charge : (Number(j.deposit) || Number(origJob?.deposit) || 0);
             const balance = Math.max(0, charge - deposit);
             const clmCost = Number(j.claimCost) || 0;
             const profit = charge - cost - comm - clmCost;
@@ -11989,7 +11998,7 @@
                 <div class="grid grid-cols-2 sm:grid-cols-4 gap-2 text-center">
                     <div class="bg-slate-50 rounded-xl border border-slate-200 p-2.5"><div class="text-[11px] text-slate-500">ราคาส่ง</div><div class="text-base font-extrabold text-slate-900 tabular-nums">฿${charge.toLocaleString()}</div></div>
                     <div class="bg-amber-50 rounded-xl border border-amber-200 p-2.5"><div class="text-[11px] text-amber-700">ค้างชำระ</div><div class="text-base font-extrabold text-rose-600 tabular-nums">฿${balance.toLocaleString()}</div></div>
-                    <div class="owner-only bg-rose-50 rounded-xl border border-rose-200 p-2.5"><div class="text-[11px] text-rose-600">ต้นทุน${comm > 0 ? '+คอม' : ''}</div><div class="text-base font-extrabold text-rose-700 tabular-nums">฿${(cost + comm).toLocaleString()}</div></div>
+                    <div class="owner-only bg-rose-50 rounded-xl border border-rose-200 p-2.5"><div class="text-[11px] text-rose-600">ต้นทุน${comm > 0 ? '+คอม' : ''}${clmCost > 0 ? '+เคลม' : ''}</div><div class="text-base font-extrabold text-rose-700 tabular-nums">฿${(cost + comm + clmCost).toLocaleString()}</div></div>
                     <div class="owner-only bg-emerald-50 rounded-xl border border-emerald-200 p-2.5"><div class="text-[11px] text-emerald-700">กำไรสุทธิ</div><div class="text-base font-extrabold ${profit >= 0 ? 'text-emerald-700' : 'text-rose-600'} tabular-nums">฿${profit.toLocaleString()}</div></div>
                 </div>
                 <div class="text-[11px] text-slate-500 flex flex-wrap gap-3 px-1">
